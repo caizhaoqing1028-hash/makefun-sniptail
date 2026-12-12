@@ -1,0 +1,217 @@
+import { newRun, perform, glide } from './run/timedAndCountedRun.js';
+import { playTape, replayAction } from './race/inputReplay.js';
+import { followRunner, replayDeck } from './race/replayCamera.js';
+import { wireKeys } from './controls/instantMovement.js';
+import { wirePointer } from './controls/pointToWalk.js';
+import { best, finish } from './atlas/localBest.js';
+import { dateKey } from './atlas/sixQuilts.js';
+import { field } from './art/playfield.js';
+import { chosen, hem } from './hud/cutOrKeep.js';
+import { header } from './hud/raceHeader.js';
+import { overlays } from './hud/overlays.js';
+import { soundKit } from './feel/pluckedYarn.js';
+import { emit } from './feel/threadBurst.js';
+import { geometry } from './maze/boardGeometry.js';
+
+const canvas = document.getElementById('quilt');
+const c = canvas.getContext('2d',{ alpha:false });
+const ui = { audio:soundKit(), mute:false, pointer:null, buttons:[] };
+try { ui.mute = localStorage.getItem('sniptail.sound') === 'off'; } catch {}
+
+function clearInput() {
+  ui.held = null;
+  ui.queued = null;
+  ui.path = [];
+  ui.preview = [];
+}
+
+function start(id) {
+  const run = newRun(id);
+  clearInput();
+  Object.assign(ui, {
+    run, geo:geometry(run.board), screen:'play', ghost:best(id),
+    focus:0, aimed:false, toolHover:null, effects:[], buttons:[], baseStep:-1,
+    origin:null, moved:-500, bump:-500, duration:98, due:0,
+    clock:null, still:null, lastBlock:null, result:null, replay:null, replayDone:false,
+    atlasIndex:run.board.index, returnTo:'play'
+  });
+}
+
+function switchTo(screen,now) {
+  clearInput();
+  ui.buttons = [];
+  if (ui.screen === 'play') {
+    if (ui.clock != null) ui.run.elapsed = Math.round(now-ui.clock);
+    ui.clock = null;
+    ui.still = now;
+  }
+  if (screen === 'play') {
+    if (ui.run.steps) ui.clock = now-ui.run.elapsed;
+    const waited = now - (ui.still ?? now);
+    ui.moved += waited;
+    ui.due += waited;
+    ui.bump += waited;
+    for (const effect of ui.effects) effect.at += waited;
+    ui.still = null;
+  }
+  ui.screen = screen;
+}
+
+function advance(action, now, tapeTime) {
+  const r = ui.run;
+  const from = r.cell;
+  const ms = tapeTime ?? (ui.clock == null ? 0 : Math.round(now-ui.clock));
+  if (!perform(r,action,ms)) {
+    if (ui.lastBlock !== action) {
+      ui.audio.play('bump');
+      ui.bump = now;
+      ui.lastBlock = action;
+    }
+    ui.path = [];
+    ui.due = now+110;
+    return;
+  }
+  if (ui.clock == null && !ui.replay) ui.clock = now;
+  ui.lastBlock = null;
+  ui.focus = 0;
+  ui.aimed = false;
+  ui.preview = [];
+  ui.origin = ui.geo.point(from);
+  ui.moved = now;
+  ui.duration = (action >= 8 ? 187 : 96)/(ui.replay ? ui.rate : 1);
+  ui.due = now + (glide(r)>=0 ? 85 : action>=8 ? 180 : 114);
+  if (action < 4) ui.audio.play('step',1+(r.steps%4)*.04);
+  emit(ui,now);
+  if (r.state !== 'playing') {
+    if (ui.replay) ui.replayDone = true;
+    else ui.result = finish(r);
+    clearInput();
+    ui.screen = 'landing';
+    ui.until = now + (r.state==='won' ? 1150:540);
+  }
+}
+
+function move(now) {
+  const r = ui.run;
+  const ice = glide(r);
+  if (ice >= 0) {
+    if (now < ui.due) return;
+    if (ui.path[0] === r.cell + [1,r.board.w,-1,-r.board.w][ice]) ui.path.shift();
+    else ui.path = [];
+    advance(ice,now);
+  } else if (ui.queued != null) {
+    const dir = ui.queued;
+    ui.queued = null;
+    if (r.board.links[r.cell] & (1 << dir)) advance(dir,now);
+    else if (ui.held != null) advance(ui.held,now);
+  } else if (ui.path.length) {
+    const dir = [1,r.board.w,-1,-r.board.w].indexOf(ui.path.shift()-r.cell);
+    if (dir >= 0) advance(dir,now);
+    else ui.path=[];
+  } else if (ui.held != null) advance(ui.held,now);
+}
+
+function command(key) {
+  const now = performance.now();
+  const { run:r, screen } = ui;
+  if (key === 'sound') {
+    ui.mute = !ui.mute;
+    ui.audio.enable(ui.mute);
+    try { localStorage.setItem('sniptail.sound',ui.mute?'off':'on'); } catch {}
+    return;
+  }
+  if (screen === 'replay') {
+    if (key === 'stop' || key === 'escape') {
+      const stored = ui.original;
+      start(stored.run.board.id);
+      Object.assign(ui,stored,{screen:'result'});
+    } else replayAction(ui,key,now,advance);
+    return;
+  }
+  if (key === 'retry') return start(r.board.id);
+  if (screen === 'landing') return;
+  if (key === 'resume' || key === 'escape' || (key === 'pause' && screen === 'pause')) {
+    const dest = screen === 'play' ? 'pause' : screen === 'pause' ? 'play' :
+      screen === 'result' ? 'result' : ui.returnTo;
+    return switchTo(dest,now);
+  }
+  if (key === 'guide' || key === 'atlas') {
+    if (screen === 'guide' || screen === 'atlas') return switchTo(ui.returnTo,now);
+    ui.returnTo = screen;
+    ui.atlasIndex = r.board.index;
+    return switchTo(key,now);
+  }
+  if (key === 'daily') return start(dateKey());
+  if (screen === 'atlas') {
+    if (key === 'enter') return start(ui.atlasIndex);
+    if (key.startsWith('level')) return start(Number(key.slice(5)));
+  }
+  if (screen === 'result') {
+    if (key === 'enter' || key === 'next') {
+      if (r.state === 'lost') return start(r.board.id);
+      if (r.board.daily || r.board.id === 95) return command('atlas');
+      return start(r.board.id+1);
+    }
+    if (key === 'watch' && r.state==='won') {
+      if (!ui.replayDone) ui.original = { run:r, result:ui.result };
+      start(r.board.id);
+      ui.screen = 'replay';
+      ui.replay = r.tape;
+      Object.assign(ui,{frameTime:now, cursor:0, frozen:false, rate:2});
+    }
+    return;
+  }
+  if (screen !== 'play') return;
+  if (key === 'pause') return switchTo('pause',now);
+  if (key === 'walk' || key === 'move') {
+    ui.lastBlock = null;
+    if (key === 'move' && glide(r)>=0) ui.queued = ui.held;
+    else ui.queued = null;
+    return move(now);
+  }
+  if (key === 'cycle' && r.options.length) {
+    clearInput();
+    ui.focus = (ui.focus+1)%r.options.length;
+    ui.aimed = true;
+    ui.audio.play('click');
+  }
+  if (key === 'snip' || key === 'leap') {
+    const cut = chosen(ui,key);
+    clearInput();
+    if (!cut || !cut.ready || glide(r) >= 0) {
+      ui.audio.play('bump');
+      ui.bump = now;
+      return;
+    }
+    advance((key==='snip' ? 4 : 8)+cut.d,now);
+  }
+}
+
+function frame(now) {
+  if (ui.screen === 'play') {
+    if (ui.clock != null) ui.run.elapsed = Math.max(ui.run.elapsed,Math.round(now-ui.clock));
+    if (now >= ui.due) move(now);
+  } else if (ui.screen === 'landing' && now >= ui.until) {
+    ui.screen = 'result';
+  } else if (ui.screen === 'replay') {
+    playTape(ui,now,advance);
+  }
+  ui.buttons = [];
+  c.lineJoin = c.lineCap = 'round';
+  if (ui.screen === 'replay') {
+    followRunner(c,ui,now,field);
+    replayDeck(c,ui);
+  } else {
+    field(c,ui,ui.still ?? now);
+    header(c,ui);
+    hem(c,ui);
+    overlays(c,ui,now);
+  }
+  requestAnimationFrame(frame);
+}
+
+const wake = () => ui.audio.enable(ui.mute);
+start(0);
+wireKeys(ui,command,wake);
+wirePointer(canvas,ui,command,wake);
+requestAnimationFrame(frame);

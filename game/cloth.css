@@ -1,0 +1,22 @@
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  display: grid;
+  min-height: 100vh;
+  min-height: 100dvh;
+  place-items: center;
+  overflow: hidden;
+  background-color: #25635b;
+  background-image: repeating-linear-gradient(45deg, #fff1ba10 0 12px, transparent 12px 24px),
+    repeating-linear-gradient(-45deg, #14102a12 0 12px, transparent 12px 24px);
+}
+canvas {
+  display: block;
+  width: min(100vw, 177.77778vh);
+  width: min(100vw, 177.77778dvh);
+  height: auto;
+  outline: 0;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 16px 50px #1a0c39aa;
+}

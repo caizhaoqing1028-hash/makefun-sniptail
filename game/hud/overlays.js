@@ -1,0 +1,50 @@
+import { ink, gold, paper, box, print, stitch } from '../art/paint.js';
+import { control } from './drawButtons.js';
+import { results } from '../feel/finishAtTheGate.js';
+import { arrival } from '../feel/threadBurst.js';
+import { pickQuilt } from '../atlas/quiltPicker.js';
+
+function guide(c,ui) {
+  box(c,160,62,960,596,30,paper,ink,4);
+  stitch(c,170,72,940,576,26,'#ae6652',2);
+  print(c,'GROW IT OR SNIP IT?',640,119,42,ink);
+  const lines = [
+    ['Walk', 'WASD / arrows, or click a lane. Reach EXIT before steps run out.'],
+    ['Grow', 'Fresh steps add 1 yarn. Red spools add 5. Keep yarn for 100 each.'],
+    ['Snip', 'Space opens the marked wall for 6 yarn. Gold seams cost 9.'],
+    ['Leap', 'E hops two tiles for 10 yarn. Tab cycles targets. Click one to cut.'],
+    ['Choose', 'Gold trail = yarn at risk. Each step left at EXIT earns 120.'],
+    ['Watch out', 'Empty dead ends cost 2 extra steps. Thorns take up to 4 yarn.'],
+    ['Score', 'Stars add 1,200. Fresh tiles add 10. The time bonus ticks down.'],
+    ['Medals', 'Reach the gate, avoid mistakes, beat the on-foot step count.'],
+    ['Race', 'Beat your best score to save a ghost. V replays a finish.']
+  ];
+  lines.forEach(([tag,text],i) => {
+    const y = 176+i*42;
+    print(c,tag,211,y,19,'#b22b3d','left');
+    print(c,text,350,y,19,ink,'left',714);
+  });
+  print(c,ui.run.board.name + '   /   ' + ui.run.board.hint,640,563,20,'#006d58');
+  control(c,ui,'resume',475,594,330,40,gold,'Got it   /   Esc');
+}
+
+export function overlays(c, ui, now) {
+  if (ui.screen === 'play') return;
+  ui.buttons = [];
+  if (ui.screen === 'landing') return arrival(c,ui,now);
+  box(c,0,0,1280,720,0,'#25123472');
+  if (ui.screen === 'atlas') return pickQuilt(c,ui);
+  if (ui.screen === 'guide') return guide(c,ui);
+  if (ui.screen === 'result') return results(c,ui,now/1000);
+  const b = ui.run.board;
+  box(c,325,124,630,451,28,paper,ink,5);
+  stitch(c,335,134,610,431,23,'#bf705d',2);
+  print(c,'PAUSED',640,191,51);
+  print(c,b.name+'   /   '+(b.daily?b.id:'Seed '+b.seed)+'   /   Par '+b.par,640,242,21,'#764457');
+  print(c,b.hint,640,283,20,ink,'center',568);
+  control(c,ui,'resume',386,333,508,52,gold,'Resume   P',ink,23);
+  control(c,ui,'retry',386,402,246,50,'#ffac75','Retry   R');
+  control(c,ui,'atlas',648,402,246,50,'#9fe09a','Atlas   L');
+  control(c,ui,'guide',386,470,246,50,paper,'How to play   H');
+  control(c,ui,'daily',648,470,246,50,paper,'Daily   D');
+}

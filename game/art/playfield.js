@@ -1,0 +1,105 @@
+import { borderGarden, drawWalls } from '../maze/stitchedWalls.js';
+import { drawCloth } from '../map/surveyedCloth.js';
+import { palette } from './dyedWool.js';
+import { dangerMarks } from '../feel/deadEndWarning.js';
+import { drawTrail, cutHint } from '../tail/drawUnspoolingTrail.js';
+import { spool, treasure, burr } from './sewingKit.js';
+import { sunGate } from './sunGate.js';
+import { hare, playerMarker } from './pipTheHare.js';
+import { line, box, stamp, print, circle, oval, ink } from './paint.js';
+import { ghostFrame } from '../race/personalGhost.js';
+import { chosen } from '../hud/cutOrKeep.js';
+import { bursts } from '../feel/threadBurst.js';
+
+function base(ui) {
+  const { run, geo } = ui;
+  if (ui.baseStep === run.steps && ui.layer) return ui.layer;
+  const canvas = ui.layer ??= document.createElement('canvas');
+  const scale = ui.screen === 'replay' ? 2 : 1;
+  canvas.width = 1280*scale;
+  canvas.height = 720*scale;
+  const c = canvas.getContext('2d');
+  c.scale(scale,scale);
+  c.lineCap = c.lineJoin = 'round';
+  const p = palette(run.board.world);
+  borderGarden(c,p,run.board.seed);
+  drawCloth(c,run,geo,p);
+  drawWalls(c,run.board,geo,p);
+  ui.baseStep = run.steps;
+  return canvas;
+}
+
+function prizes(c, run, g, t) {
+  const s = g.size / 63;
+  for (const cell of run.board.thorns) {
+    if (cell !== run.cell) burr(c,...g.point(cell),s*.93);
+  }
+  for (const group of [run.board.spools, run.board.stars]) {
+    for (const cell of group) {
+      if (run.visited.has(cell)) continue;
+      const [x,y] = g.point(cell);
+      oval(c,x+2,y+11*s,15*s,6*s,'#452b5733');
+      const h = y + Math.sin(t*3+cell)*2;
+      if (group === run.board.stars) treasure(c,x,h,s,t+cell);
+      else spool(c,x,h,s*.9);
+    }
+  }
+}
+
+function rival(c, ui, t) {
+  if (!ui.ghost || ui.replay) return;
+  const run = ui.run, tape = ui.ghost.tape;
+  const n = ghostFrame(tape,run.elapsed);
+  const cell = n ? tape[n-1][2] : run.board.start;
+  if (cell === run.cell || cell === run.board.exit) return;
+  const [x,y] = ui.geo.point(cell);
+  c.save();
+  c.globalAlpha = .78;
+  hare(c,x,y,ui.geo.size/71,t,n?tape[n-1][1]%4:0,0,true);
+  box(c,x-29,y+10,58,18,7,'#1445a8','white',1.4);
+  print(c,'GHOST',x,y+19,13,'white');
+  c.restore();
+}
+
+export function field(c, ui, now) {
+  const { run, geo:g } = ui;
+  const t = now / 1000;
+  const s = g.size / 62;
+  c.drawImage(base(ui),0,0,1280,720);
+  dangerMarks(c,run,g,t);
+  const [x,y] = g.point(run.cell);
+  const delta = Math.min(1,Math.max(0,(now-ui.moved)/ui.duration));
+  const f = 1 - (1-delta)**3;
+  const [u,v] = ui.origin || [x,y];
+  const px = u+(x-u)*f, py = v+(y-v)*f;
+  const cut = chosen(ui, ui.toolHover);
+  const hint = ui.screen === 'play' && cut && (ui.toolHover || ui.aimed || (cut.ready && cut.saved>0 && !ui.preview.length));
+  drawTrail(c,run,g,[px,py],t,hint && cut.ready ? cut.cost : 0);
+  for (const [a,b] of run.doors) {
+    const [ax,ay] = g.point(a), [bx,by] = g.point(b);
+    stamp(c,(ax+bx)/2,(ay+by)/2,s,ay===by?0:Math.PI/2, () => {
+      for (const sign of [-1,1]) {
+        line(c,[-8,sign*13,0,sign*9,8,sign*13],'#015e4d',4);
+        line(c,[-8,sign*13,0,sign*9,8,sign*13],'#a1fb74',2);
+      }
+    });
+  }
+  if (ui.preview.length) {
+    for (const i of ui.preview) circle(c,...g.point(i),3.8,'#7a57b7','#fff6db',1.4);
+  }
+  prizes(c,run,g,t);
+  sunGate(c,...g.point(run.board.exit), Math.min(1.2,s*1.05),t);
+  rival(c,ui,t);
+  if (hint) {
+    cutHint(c,run,g,cut,t,true);
+  }
+  const hop = Math.sin(delta*Math.PI) * (run.tape.at(-1)?.[1]>=8 ? 2.5:1);
+  const bounce = Math.max(0,1-(now-ui.bump)/160);
+  hare(c,px+bounce*4*Math.sin(t*86),py+3,Math.min(s*1.02,1.19),t,run.facing,hop);
+  if (ui.screen === 'play' && delta === 1) {
+    const above = hint && cut.d%2 ? cut.d===1 : y>188;
+    const label = above ? y>181 : y<548;
+    playerMarker(c,x,y,run.facing,Math.min(s,1.18),t,above,label);
+  }
+  bursts(c,ui,now);
+}

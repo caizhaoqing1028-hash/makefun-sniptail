@@ -1,0 +1,9 @@
+.local/
+node_modules/
+out/
+*.tar.gz
+*.bundle
+*.key
+.env*
+*keypair*
+credentials*

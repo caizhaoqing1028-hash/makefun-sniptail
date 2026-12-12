@@ -1,0 +1,69 @@
+import { freshStitch, value } from '../tail/growOrSpendYarn.js';
+import { compareCuts, cutRoute } from '../tools/snipWallOrLeap.js';
+import { reveal } from '../map/fillAsYouExplore.js';
+import { chargeMistake } from '../depth/wrongTurnCost.js';
+import { buildQuilt } from '../maze/placeRewardsAndHazards.js';
+import { across, slideDirection } from '../maze/walkableRoutes.js';
+
+export function newRun(id) {
+  const board = buildQuilt(id);
+  const run = {
+    board, cell: board.start, facing: 0, dist: board.walk,
+    visited: new Set([board.start]), seen: new Set(), thread: [],
+    trail: [board.start], doors: [], tape: [], events: [],
+    steps: 0, penalty: 0, errors: 0, torn: 0, stars: 0, cuts: 0, spent: 0, saved: 0,
+    elapsed: 0, state: 'playing'
+  };
+  reveal(run, board.start);
+  run.options = compareCuts(run);
+  return run;
+}
+
+export const left = run => run.board.limit - run.steps - run.penalty;
+
+export function points(run) {
+  const timeBonus = Math.max(0, 2000 - Math.floor(run.elapsed / 50));
+  return timeBonus + run.stars * 1200 + run.thread.length * value
+    + Math.max(0, left(run)) * 120 + run.visited.size * 10;
+}
+
+export function medals(run) {
+  if (run.state !== 'won') return 0;
+  return 1 + Number(run.errors === 0) + Number(run.steps < run.board.par);
+}
+
+export function perform(run, action, ms) {
+  if (run.state !== 'playing') return false;
+  const { board: b, cell: from } = run;
+  const d = action % 4;
+  const tool = action >= 4;
+  let cell;
+  if (tool) {
+    const type = action < 8 ? 'snip' : 'leap';
+    const option = run.options.find(c => c.type === type && c.d === d);
+    if (!cutRoute(run, option)) return false;
+    cell = option.target;
+  } else {
+    if (!(b.links[from] & (1 << d))) return false;
+    cell = across(b, from, d);
+  }
+  run.steps++;
+  run.facing = d;
+  run.cell = cell;
+  run.elapsed = Math.round(ms);
+  run.trail.push(cell);
+  run.tape.push([run.elapsed, action, cell]);
+  freshStitch(run, cell, tool);
+  chargeMistake(run);
+  reveal(run, cell);
+  run.options = compareCuts(run);
+  if (cell === b.exit) run.state = 'won';
+  else if (left(run) <= 0) run.state = 'lost';
+  if (run.state !== 'playing') run.events.push({ kind: run.state, cell });
+  return true;
+}
+
+export function glide(run) {
+  const { board, cell, facing } = run;
+  return slideDirection(board,cell,facing);
+}
