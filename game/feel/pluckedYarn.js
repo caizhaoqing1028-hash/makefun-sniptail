@@ -2,6 +2,8 @@ export function soundKit() {
   let context, muted = false;
   const phrases = {
     step:[390], bump:[122,94], snip:[840,1240,970], leap:[492,664,988,1319],
+    reel:[1568,1318,1046,784,1046],
+    unlock:[659,988,1319,1976], locked:[277,233], order:[392,330],
     star:[880,1108,1319,1760], spool:[587,784,1174], thorn:[220,131], dead:[247,185],
     won:[523,659,784,1046,1318,1568,2093], lost:[440,330,294,220], click:[660,880]
   };

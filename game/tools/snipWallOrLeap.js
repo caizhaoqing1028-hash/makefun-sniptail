@@ -37,8 +37,8 @@ export function compareCuts(run) {
     c.saved = run.dist[from] - walkAfter - steps - (trap ? 2 : 0);
     c.landing = landing;
     c.ready = run.thread.length >= c.cost;
-    c.rank = c.saved * 120 - c.cost * 100 - (c.warning ? 400 : 0)
-      + (b.stars.has(landing) && !run.visited.has(landing) ? 1200 : 0);
+    const star = b.stars.has(landing) && !run.collected.has(landing) && (!b.stitch || landing===run.goal);
+    c.rank = c.saved * 120 - c.cost * 100 - (c.warning ? 400 : 0) + (star ? 1200 : 0);
   }
   return cuts.sort((a, b) => Number(b.ready) - Number(a.ready) || b.rank - a.rank);
 }
@@ -48,7 +48,7 @@ export function cutRoute(run, c) {
   const lost = snipTail(run, c.cost);
   if (c.type === 'snip') {
     openSeam(run.board, run.cell, c.d);
-    run.dist = distances(run.board, run.board.exit);
+    run.dist = distances(run.board, run.goal);
     run.doors.push([run.cell, c.target]);
   }
   run.events.push({ kind: c.type, cell: c.target, from: run.cell, saved: c.saved, cost: lost.length });

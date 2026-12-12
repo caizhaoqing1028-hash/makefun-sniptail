@@ -1,5 +1,7 @@
 import { freshStitch, value } from '../tail/growOrSpendYarn.js';
 import { compareCuts, cutRoute } from '../tools/snipWallOrLeap.js';
+import { markBranch, pullToFork } from '../tools/reelBackToFork.js';
+import { prepareGoals, takeStar } from '../depth/starStitch.js';
 import { reveal } from '../map/fillAsYouExplore.js';
 import { chargeMistake } from '../depth/wrongTurnCost.js';
 import { nearTrap } from '../feel/deadEndWarning.js';
@@ -13,9 +15,11 @@ export function newRun(id) {
     board, cell: board.start, facing: 0, dist: board.walk,
     visited: new Set([board.start]), seen: new Set(), thread: [],
     trail: [board.start], doors: [], tape: [], events: [], mistakes: new Map(),
+    branch: [], reels: new Map(), cord:[board.start],
     steps: 0, penalty: 0, errors: 0, torn: 0, stars: 0, cuts: 0, spent: 0, saved: 0,
     elapsed: 0, state: 'playing'
   };
+  prepareGoals(run);
   reveal(run, board.start);
   run.options = compareCuts(run);
   run.trap = nearTrap(run);
@@ -37,14 +41,20 @@ export function medals(run) {
 
 export function perform(run, action, ms) {
   if (run.state !== 'playing') return false;
-  if (!Number.isInteger(action) || action < 0 || action >= 12) return false;
+  if (!Number.isInteger(action) || action < 0 || action > 12) return false;
   const ice = glide(run);
   if (ice >= 0 && action !== ice) return false;
   const { board: b, cell: from } = run;
-  const d = action % 4;
+  let d = action % 4;
   const tool = action >= 4;
   let cell;
-  if (tool) {
+  if (action === 12) {
+    cell = pullToFork(run);
+    if (cell == null) return false;
+    const route = run.reels.get(run.steps);
+    d = [1,b.w,-1,-b.w].indexOf(cell-route.at(-2));
+    run.cord.length = run.knotIndex+1;
+  } else if (tool) {
     const type = action < 8 ? 'snip' : 'leap';
     const option = run.options.find(c => c.type === type && c.d === d);
     if (!cutRoute(run, option)) return false;
@@ -58,8 +68,11 @@ export function perform(run, action, ms) {
   run.cell = cell;
   run.elapsed = Math.round(ms);
   run.trail.push(cell);
+  if (action !== 12) run.cord.push(cell);
+  markBranch(run,action);
   run.tape.push([run.elapsed, action, cell]);
   freshStitch(run, cell, tool);
+  takeStar(run);
   chargeMistake(run);
   reveal(run, cell);
   run.options = compareCuts(run);

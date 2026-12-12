@@ -3,13 +3,15 @@ import { star, glint } from '../art/embroidery.js';
 import { control, clock, formatted } from './drawButtons.js';
 import { points, medals } from '../run/timedAndCountedRun.js';
 import { exploredPercent } from '../map/fillAsYouExplore.js';
+import { goalName } from '../depth/starStitch.js';
 
 function toolSummary(run) {
-  const leaps = run.tape.filter(row => row[1] >= 8).length;
+  const leaps = run.tape.filter(row => row[1] >= 8 && row[1] < 12).length;
   const snips = run.cuts - leaps;
   const tags = [];
   if (snips) tags.push(snips + (snips === 1 ? ' snip' : ' snips'));
   if (leaps) tags.push(leaps + (leaps === 1 ? ' leap' : ' leaps'));
+  if (run.reels.size) tags.push(run.reels.size + (run.reels.size === 1 ? ' reel' : ' reels'));
   return tags.join(' + ') || 'on foot';
 }
 
@@ -59,6 +61,13 @@ function routeCard(c, r) {
   }
   box(c,665,286,432,179,1,null,'#347a73',3);
   for (let k=0; k<r.steps; k++) {
+    const pulled=r.reels.get(k);
+    if (pulled) {
+      const points=pulled.flatMap(center);
+      line(c,points,ink,7);
+      line(c,points,'#59e6ff',4);
+      continue;
+    }
     const tool = r.tape[k][1] >= 4;
     const xy = [...center(r.trail[k]), ...center(r.trail[k+1])];
     line(c,xy,tool ? '#481945':'#fb4d31',tool ? 8:4);
@@ -68,14 +77,14 @@ function routeCard(c, r) {
 }
 
 export function results(c, ui, t) {
-  const r = ui.run, win = r.state==='won', last = r.board.id===95;
-  const title = !win ? 'OUT OF STEPS' : last ? 'CROWN CLAIMED!' : 'MAZE CLEARED!';
+  const r = ui.run, win = r.state==='won', last = !r.board.daily && r.board.index===95;
+  const title = !win ? 'OUT OF STEPS' : last ? 'CROWN CLAIMED!' : r.board.stitch?'STARS STITCHED!':'MAZE CLEARED!';
   box(c,127,98,1026,502,36,gradient(c,96,510,win?'#71419a':'#922643',ink),ink,5);
   stitch(c,138,109,1004,480,27,'#ffebb98f',2.3);
   print(c,title,640,160,68,win?gold:'#ffb792','center',928,ink,7);
   if (!win) {
     const remaining = r.dist[r.cell];
-    print(c,'The gate was ' + remaining + (remaining === 1 ? ' step away.' : ' walking steps away.'),640,244,32,paper);
+    print(c,goalName(r)+' was ' + remaining + (remaining === 1 ? ' step away.' : ' walking steps away.'),640,244,32,paper);
     print(c,'Look for fresh cloth. At 6 yarn, snip through a wall.',640,302,23,paper);
     print(c,r.steps+' steps  +  '+r.penalty+' wrong-turn cost  /  '+ r.board.limit +' allowed',640,367,24,gold);
     control(c,ui,'retry',342,450,280,64,gold,'Try again   R',ink,25);
@@ -84,7 +93,8 @@ export function results(c, ui, t) {
   }
   const msg = ui.replayDone ? 'REPLAY COMPLETE' : ui.result?.pb ? 'NEW PERSONAL BEST' : 'FINISH SCORE';
   const faults = r.errors + (r.errors === 1 ? ' ERROR' : ' ERRORS');
-  print(c,r.board.name.toUpperCase()+'   /   '+clock(r.elapsed)+'   /   '+r.steps+' STEPS   /   '+faults+'   /   MAP '+exploredPercent(r)+'%',640,218,21,paper);
+  const area=(r.board.stitch?'STAR STITCH  ·  ':'')+r.board.name.toUpperCase();
+  print(c,area+'   /   '+clock(r.elapsed)+'   /   '+r.steps+' STEPS   /   '+faults+'   /   MAP '+exploredPercent(r)+'%',640,218,21,paper,'center',955);
   championsRibbon(c,medals(r),t);
   print(c,msg,390,371,21,'#ffdb78');
   print(c,formatted(points(r)),390,419,57,paper,'center',334,ink,5);

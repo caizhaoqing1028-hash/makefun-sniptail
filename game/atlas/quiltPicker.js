@@ -1,5 +1,6 @@
 import { quilts } from './sixQuilts.js';
 import { best } from './localBest.js';
+import { stitchId } from '../depth/starStitch.js';
 import { changes, areaBand } from './difficultyLadder.js';
 import { sampleBoard, swatch } from './quiltSwatches.js';
 import { control, over, formatted } from '../hud/drawButtons.js';
@@ -26,10 +27,10 @@ function patch(c, ui, x, q, focus) {
   }
   for (let k=0;k<16;k++) {
     const index=q*16+k;
-    const data=best(index);
+    const data=best(stitchId(index,ui.challenge));
     const left=x+12+(k%4)*44, top=399+Math.floor(k/4)*49;
     const selected=index===focus;
-    const fast=k%4===3;
+    const fast=!ui.challenge && k%4===3;
     const tint=data?'#fff691':fast?'#ffcc82':'#fff8e1';
     const yy=control(c,ui,'level'+index,left,top,40,39,selected?gold:tint,'',ink,16,9);
     if (selected) box(c,left-2,yy-2,44,47,10,null,'#fffbea',3);
@@ -52,24 +53,29 @@ export function pickQuilt(c,ui) {
   print(c,'96 MAZES',282,58,54,'#f44635','center',332,ink,5);
   print(c,'6 QUILTS',609,58,54,gold,'center',288,ink,5);
   button(c,457,58,7,'#f2b046','#a34421');
-  control(c,ui,'daily',781,32,282,51,gold,'Daily challenge   D',ink,22);
-  control(c,ui,'resume',1077,32,155,51,'#9fe4b1','Back   Esc');
+  const mode=control(c,ui,'challenge',769,29,224,56,ui.challenge?gold:'#a4eebb','');
+  print(c,ui.challenge?'STAR STITCH':'CLASSIC',881,mode+18,21);
+  print(c,ui.challenge?'Tab for Classic':'Tab for Star Stitch',881,mode+41,15,'#64323d');
+  control(c,ui,'daily',1005,32,104,51,'#ffdc84','Daily  D',ink,18);
+  control(c,ui,'resume',1121,32,112,51,paper,'Back  Esc',ink,17);
   let focus=ui.atlasIndex;
   for (let i=0;i<96;i++) {
     if(over(ui,28+Math.floor(i/16)*207+(i%4)*44,399+Math.floor(i%16/4)*49,40,42)) focus=i;
   }
   for (let q=0;q<6;q++) patch(c,ui,16+q*207,q,focus);
   const b=sampleBoard(focus);
-  const data=best(focus);
-  const tag=b.sprint?'SPRINT':'MAZE';
-  print(c,tag+' '+(focus+1)+'   /   '+b.w+' × '+b.h+'   /   PAR '+b.par+'   /   '+b.limit+' STEPS',24,643,21,paper,'left',550);
+  const data=best(stitchId(focus,ui.challenge));
+  const tag=ui.challenge?'STAR STITCH':b.sprint?'SPRINT':'MAZE';
+  const room=ui.challenge?'MAX '+b.tour.length+' STEPS':'PAR '+b.par+'   /   '+b.limit+' STEPS';
+  print(c,tag+' '+(focus+1)+'   /   '+b.w+' × '+b.h+'   /   '+room,24,643,21,paper,'left',615);
   print(c,data?'PB  '+formatted(data.score)+' PTS   /   '+data.stars+' STARS':'Arrows to select    ·    Enter to play',1255,643,19,paper,'right',420);
   let cleared=0, total=0, stars=0;
   for(let n=0;n<96;n++) {
-    const save=best(n);
+    const save=best(stitchId(n,ui.challenge));
     if (save) { cleared++; total+=save.medals; stars+=save.stars; }
   }
   box(c,0,669,1280,51,0,ink);
   print(c,cleared+' / 96 cleared    ·    '+total+' / 288 medals    ·    '+stars+' / 288 stars',24,693,18,gold,'left',592);
-  print(c,'BARS = MAZE SIZE    /    24 FAST MAZES HAVE TIGHTER LIMITS',1254,693,17,paper,'right',632);
+  const rules=ui.challenge?'STITCH  1 → 2 → 3  TO OPEN THE EXIT   /   NO SPARE STEPS':'BARS = MAZE SIZE    /    24 FAST MAZES HAVE TIGHTER LIMITS';
+  print(c,rules,1254,693,17,paper,'right',632);
 }

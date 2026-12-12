@@ -1,26 +1,40 @@
 import { newRun, perform } from '../run/timedAndCountedRun.js';
 
+function seek(ui,index,now,advance) {
+  if (index<0 || index>ui.replay.length) return;
+  const copy=newRun(ui.run.board.id);
+  for (const [ms,action] of ui.replay.slice(0,Math.max(0,index-1))) perform(copy,action,ms);
+  copy.events.length=0;
+  Object.assign(ui,{run:copy,effects:[],baseStep:-1,moved:-500,origin:null,frozen:true,freezeAt:now});
+  if (index>0) {
+    const [ms,action]=ui.replay[index-1];
+    advance(action,now,ms);
+    // The motion lives inside the selected move. Leave its timestamp intact.
+    const age = action===12 ? ui.duration*.57 : action>=4 ? ui.duration*1.18 : ui.duration;
+    ui.moved -= age;
+    for (const e of ui.effects) e.at -= age;
+  }
+  ui.cursor=ui.run.elapsed;
+}
+
 export function replayAction(ui, key, now, advance) {
   if (key === 'toggle' || key === 'pause' || key === 'snip') {
+    if (ui.frozen) {
+      const held=now-ui.freezeAt;
+      ui.moved+=held;
+      for (const e of ui.effects) e.at+=held;
+    } else ui.freezeAt=now;
     ui.frozen = !ui.frozen;
   } else if (key === 'rate' || key === 'leap') {
     ui.rate = ui.rate===2 ? .5 : ui.rate * 2;
+  } else if (key==='cycle') {
+    let i=ui.replay.findIndex((row,k)=>k>=ui.run.steps && row[1]>=4);
+    if (i<0) i=ui.replay.findIndex(row=>row[1]>=4);
+    if (i>=0) seek(ui,i+1,now,advance);
+  } else if (key.startsWith('seek-')) {
+    seek(ui,Number(key.slice(5)),now,advance);
   } else if (key === 'previous' || key === 'forward') {
-    const index = Math.max(0,Math.min(ui.replay.length,ui.run.steps+(key==='previous'?-1:1)));
-    ui.frozen = true;
-    if (index < ui.run.steps) {
-      const copy = newRun(ui.run.board.id);
-      for (const [ms,action] of ui.replay.slice(0,index)) perform(copy,action,ms);
-      copy.events.length = 0;
-      ui.run = copy;
-      ui.effects = [];
-      ui.baseStep = -1;
-      ui.moved = -500;
-    } else if (index > ui.run.steps) {
-      const [ms,action] = ui.replay[index-1];
-      advance(action,now,ms);
-    }
-    ui.cursor = ui.run.elapsed;
+    seek(ui,Math.max(0,ui.run.steps+(key==='previous'?-1:1)),now,advance);
   }
   ui.frameTime = now;
 }

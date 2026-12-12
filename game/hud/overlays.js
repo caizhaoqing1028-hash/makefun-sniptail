@@ -13,6 +13,9 @@ function guide(c,ui) {
     ['Grow', 'Fresh steps add 1 yarn. Red spools add 5. Keep yarn for 100 each.'],
     ['Snip', 'Space opens the marked wall for 6 yarn. Gold seams cost 9.'],
     ['Leap', 'E hops two tiles for 10 yarn. Tab to aim. Click the marked tile.'],
+    ['Reel', 'F pulls you back to the last blue fork in one move. Pay 1 per tile.'],
+    ['Compare', 'C or click the map to compare walks to the current target.'],
+    ['Star Stitch', 'L then Tab. Take stars in order, then exit. No extra steps.'],
     ['Choose', 'Gold trail = yarn at risk. Each step left at EXIT earns 120.'],
     ['Watch out', 'Empty dead ends cost 2 extra steps. Thorns take up to 4 yarn.'],
     ['Score', 'Stars add 1,200. Fresh tiles add 10. The time bonus ticks down.'],
@@ -20,7 +23,7 @@ function guide(c,ui) {
     ['Race', 'Beat your best score to save a ghost. V replays a finish.']
   ];
   lines.forEach(([tag,text],i) => {
-    const y = 176+i*42;
+    const y = 164+i*33;
     print(c,tag,211,y,19,'#b22b3d','left');
     print(c,text,350,y,19,ink,'left',714);
   });

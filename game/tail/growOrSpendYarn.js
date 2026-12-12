@@ -21,8 +21,4 @@ export function freshStitch(run, cell, tool) {
     windTail(run, cell, 5);
     run.events.push({ kind: 'spool', cell, amount: run.thread.length - before });
   }
-  if (run.board.stars.has(cell)) {
-    run.stars++;
-    run.events.push({ kind: 'star', cell });
-  }
 }

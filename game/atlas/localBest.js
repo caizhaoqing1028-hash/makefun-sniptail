@@ -8,7 +8,9 @@ export function best(id) {
   if (cache.has(id)) return cache.get(id);
   try {
     const data = JSON.parse(localStorage.getItem(key(id)));
-    if (data && Array.isArray(data.tape) && data.tape.length <= 1000 &&
+    const validCount=n=>Number.isInteger(n) && n>=0 && n<=3;
+    if (data && validCount(data.medals) && validCount(data.stars) &&
+        Array.isArray(data.tape) && data.tape.length <= 1000 &&
         data.time === data.tape.at(-1)?.[0] && verifyTape(id, data.tape, data.score)) {
       cache.set(id, data);
       return data;

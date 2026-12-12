@@ -6,7 +6,7 @@ const directions = {
 };
 const keys = {
   KeyP:'pause', KeyR:'retry', KeyL:'atlas', KeyH:'guide', KeyM:'sound',
-  KeyV:'watch', KeyE:'leap', Space:'snip', Tab:'cycle',
+  KeyV:'watch', KeyE:'leap', KeyF:'reel', KeyC:'compare', Space:'snip', Tab:'cycle',
   Escape:'escape', Enter:'enter', F1:'guide'
 };
 

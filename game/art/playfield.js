@@ -6,10 +6,13 @@ import { drawTrail, cutHint } from '../tail/drawUnspoolingTrail.js';
 import { spool, treasure, burr } from './sewingKit.js';
 import { sunGate } from './sunGate.js';
 import { hare, playerMarker } from './pipTheHare.js';
-import { line, box, stamp, print, circle, oval } from './paint.js';
+import { line, box, stamp, print, circle, oval, paper } from './paint.js';
 import { ghostFrame } from '../race/personalGhost.js';
 import { chosen } from '../hud/cutOrKeep.js';
 import { bursts } from '../feel/threadBurst.js';
+import { star } from './embroidery.js';
+import { anchor, position, reeling } from '../feel/reelAlongYarn.js';
+import { showBypass } from '../map/threadSight.js';
 
 function sheet(canvas, scale) {
   if (canvas.width!==1280*scale) {
@@ -53,26 +56,43 @@ function prizes(c, run, g, t) {
   }
   for (const group of [run.board.spools, run.board.stars]) {
     for (const cell of group) {
-      if (run.visited.has(cell)) continue;
+      if (group===run.board.stars ? run.collected.has(cell) : run.visited.has(cell)) continue;
       const [x,y] = g.point(cell);
       oval(c,x+2,y+11*s,15*s,6*s,'#452b5733');
       const h = y + Math.sin(t*3+cell)*2;
-      if (group === run.board.stars) treasure(c,x,h,s,t+cell);
+      if (group === run.board.stars && run.board.stitch) {
+        const active=run.goal===cell;
+        if (active) {
+          circle(c,x,h,s*(24+Math.sin(t*5)*2),'#fffbd6a8','#c37e0e',2);
+          circle(c,x,h,s*21,'#ffed7d', '#fff8c9',2);
+        }
+        star(c,x,h,s*(active?19:16),active?'#ffae12':'#e8e0e7',active?'#79321c':'#675271');
+        print(c,run.board.order.indexOf(cell)+1,x,h,17*s,'#341844','center',40,paper,2);
+      } else if (group === run.board.stars) treasure(c,x,h,s,t+cell);
       else spool(c,x,h,s*.9);
     }
   }
 }
 
 function rival(c, ui, t) {
-  if (!ui.ghost || ui.replay) return;
+  if (!ui.ghost || ui.replay || !ui.run.steps) return;
   const run = ui.run, tape = ui.ghost.tape;
   const n = ghostFrame(tape,run.elapsed);
   const cell = n ? tape[n-1][2] : run.board.start;
   if (cell === run.cell || cell === run.board.exit) return;
-  const [x,y] = ui.geo.point(cell);
+  const action=n?tape[n-1][1]:0;
+  const from=n>1?tape[n-2][2]:run.board.start;
+  const route=ui.ghost.reels.get(n-1);
+  const duration=route ? Math.min(490,140+route.length*32) : action>=8 ? 187:96;
+  const age=n ? run.elapsed-tape[n-1][0] : duration;
+  const [x,y]=position({run:{cell,steps:n,reels:ui.ghost.reels},geo:ui.geo,
+    origin:ui.geo.point(from),duration,moved:0},age);
+  const [a,b]=ui.geo.point(run.cell);
+  if (Math.hypot(x-a,y-b)<ui.geo.size*.52) return;
   c.save();
   c.globalAlpha = .78;
-  hare(c,x,y,ui.geo.size/71,t,n?tape[n-1][1]%4:0,0,true);
+  const hop=Math.sin(Math.min(1,age/duration)*Math.PI);
+  hare(c,x,y,ui.geo.size/71,t,action%4,hop,true);
   box(c,x-29,y+10,58,18,7,'#1445a8','white',1.4);
   print(c,'GHOST',x,y+19,13,'white');
   c.restore();
@@ -86,12 +106,13 @@ export function field(c, ui, now) {
   dangerMarks(c,run,g,t);
   const [x,y] = g.point(run.cell);
   const delta = Math.min(1,Math.max(0,(now-ui.moved)/ui.duration));
-  const f = 1 - (1-delta)**3;
-  const [u,v] = ui.origin || [x,y];
-  const px = u+(x-u)*f, py = v+(y-v)*f;
+  const [px,py] = position(ui,now);
   const cut = chosen(ui, ui.toolHover);
   const hint = ui.screen === 'play' && cut && (ui.toolHover || ui.aimed || (cut.ready && cut.saved>0 && !ui.preview.length));
   drawTrail(c,run,g,[px,py],t,hint && cut.ready ? cut.cost : 0);
+  if (hint && ui.paths) showBypass(c,ui,t);
+  if (ui.screen==='play') anchor(c,ui,t);
+  reeling(c,ui,now);
   for (const [a,b] of run.doors) {
     const [ax,ay] = g.point(a), [bx,by] = g.point(b);
     stamp(c,(ax+bx)/2,(ay+by)/2,s,ay===by?0:Math.PI/2, () => {
@@ -105,18 +126,21 @@ export function field(c, ui, now) {
     for (const i of ui.preview) circle(c,...g.point(i),3.8,'#7a57b7','#fff6db',1.4);
   }
   prizes(c,run,g,t);
-  sunGate(c,...g.point(run.board.exit), Math.min(1.2,s*1.05),t);
+  sunGate(c,...g.point(run.board.exit), Math.min(1.2,s*1.05),t,run.goal!==run.board.exit);
   rival(c,ui,t);
   if (ui.screen==='play' && !ui.preview.length) costAndWarning(c,run,g,hint ? cut : null,t);
   if (hint) {
-    cutHint(c,run,g,cut,t,true);
+    cutHint(c,run,g,cut,t,ui.paths);
   }
-  const hop = Math.sin(delta*Math.PI) * (run.tape.at(-1)?.[1]>=8 ? 2.5:1);
+  const lastAction=run.tape.at(-1)?.[1];
+  const hop = Math.sin(delta*Math.PI) * (lastAction===12 ? .65 : lastAction>=8 ? 2.5:1);
   const bounce = Math.max(0,1-(now-ui.bump)/160);
   hare(c,px+bounce*4*Math.sin(t*86),py+3,Math.min(s*1.02,1.19),t,run.facing,hop);
   if (ui.screen === 'play' && delta === 1) {
     const above = hint && cut.d%2 ? cut.d===1 : y>188;
-    const label = above ? y>181 : y<548;
+    const floating=ui.effects.some(e=>e.cell===run.cell && now-e.at<970 &&
+      ['star','spool','thorn','order','locked','dead'].includes(e.kind));
+    const label = !floating && (above ? y>181 : y<548);
     playerMarker(c,x,y,run.facing,Math.min(s,1.18),t,above,label);
   }
   bursts(c,ui,now);

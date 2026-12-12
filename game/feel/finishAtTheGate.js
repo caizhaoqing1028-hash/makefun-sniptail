@@ -1,5 +1,5 @@
 export function settleStep(run, remaining) {
-  if (run.cell === run.board.exit) run.state = 'won';
+  if (run.cell === run.board.exit && run.goal===run.board.exit) run.state = 'won';
   else if (remaining <= 0) run.state = 'lost';
   if (run.state !== 'playing') run.events.push({ kind: run.state, cell: run.cell });
 }

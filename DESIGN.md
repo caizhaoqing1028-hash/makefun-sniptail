@@ -28,4 +28,10 @@ Static browser modules under game/. Route trades, exploration, clock, wrong turn
 
 Four live captures show a shortcut against a verified personal ghost, a leap across a seam, the six playable atlas panels and a three-star finish with both jumps marked. Every atlas thumbnail is built from its own course. The save tape must reproduce the same moves, tiles, finish and score before a ghost appears.
 
-SNIPTAIL — Keep your tail for points or cut through walls · 96 mazes · 6 quilts · 24 sprints · 288 stars · Daily maze · PB ghost & replay
+## Returning to a fork
+
+Reel gives the tail a third use. The farther you carry it beyond a fork, the more of it you need to get back. A star at a blind tip can therefore be worth exploring even when time is short. The price is paid in yarn and one move. A visible knot records the fork. The replay traces the same bends and verifies the landing.
+
+In Star Stitch the gate needs three stars in sequence, with exactly the walking tour as a budget. The target and all route comparisons change after each pickup. The same 96 layouts support both modes. Each has its own local records.
+
+The current four captures show the live comparison, a close replay of a six-tile reel, the atlas and an ordered three-star finish. The first release also showed a live leap in the second slot.

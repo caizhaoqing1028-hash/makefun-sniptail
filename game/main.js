@@ -1,6 +1,10 @@
 import { newRun, perform, glide } from './run/timedAndCountedRun.js';
 import { gateCelebration } from './feel/finishAtTheGate.js';
+import { stitchId } from './depth/starStitch.js';
+import { reelOffer } from './tools/reelBackToFork.js';
+import { bypass } from './map/compareShortcuts.js';
 import { playTape, replayAction } from './race/inputReplay.js';
+import { rivalRun } from './race/personalGhost.js';
 import { wireKeys } from './controls/instantMovement.js';
 import { best, finish } from './atlas/localBest.js';
 import { wirePointer } from './controls/pointToWalk.js';
@@ -16,7 +20,7 @@ import { geometry } from './maze/boardGeometry.js';
 
 const canvas = document.getElementById('quilt');
 const c = canvas.getContext('2d',{ alpha:false });
-const ui = { audio:soundKit(), mute:false, pointer:null, buttons:[] };
+const ui = { audio:soundKit(), mute:false, pointer:null, buttons:[], compare:false };
 try { ui.mute = localStorage.getItem('sniptail.sound') === 'off'; } catch {}
 
 function clearInput() {
@@ -30,11 +34,11 @@ function start(id) {
   const run = newRun(id);
   clearInput();
   Object.assign(ui, {
-    run, geo:geometry(run.board), screen:'play', ghost:best(id),
+    run, geo:geometry(run.board), screen:'play', ghost:rivalRun(id,best(id)),
     focus:0, aimed:false, toolHover:null, effects:[], buttons:[], baseStep:-1,
     origin:null, moved:-500, bump:-500, duration:98, due:0,
     clock:null, still:null, lastBlock:null, result:null, replay:null, replayDone:false,
-    atlasIndex:run.board.index, returnTo:'play'
+    atlasIndex:run.board.index, challenge:run.board.stitch, returnTo:'play'
   });
 }
 
@@ -79,8 +83,10 @@ function advance(action, now, tapeTime) {
   ui.preview = [];
   ui.origin = ui.geo.point(from);
   ui.moved = now;
-  ui.duration = (action >= 8 ? 187 : 96)/(ui.replay ? ui.rate : 1);
-  ui.due = now + (glide(r)>=0 ? 85 : action>=8 ? 180 : 114);
+  const pull = r.reels.get(r.steps-1);
+  const duration = pull ? Math.min(490,140+pull.length*32) : action>=8 ? 187 : 96;
+  ui.duration = duration/(ui.replay ? ui.rate : 1);
+  ui.due = now + (glide(r)>=0 ? 85 : action>=8 ? duration : 114);
   if (action < 4) ui.audio.play('step',1+(r.steps%4)*.04);
   emit(ui,now);
   if (r.state !== 'playing') {
@@ -139,18 +145,24 @@ function command(key) {
     if (screen === 'guide' || screen === 'atlas') return switchTo(ui.returnTo,now);
     ui.returnTo = screen;
     ui.atlasIndex = r.board.index;
+    ui.challenge=r.board.stitch;
     return switchTo(key,now);
   }
   if (key === 'daily') return start(dateKey());
   if (screen === 'atlas') {
-    if (key === 'enter') return start(ui.atlasIndex);
-    if (key.startsWith('level')) return start(Number(key.slice(5)));
+    if (key==='cycle' || key==='challenge') {
+      ui.challenge=!ui.challenge;
+      ui.audio.play('click');
+      return;
+    }
+    if (key === 'enter') return start(stitchId(ui.atlasIndex,ui.challenge));
+    if (key.startsWith('level')) return start(stitchId(Number(key.slice(5)),ui.challenge));
   }
   if (screen === 'result') {
     if (key === 'enter' || key === 'next') {
       if (r.state === 'lost') return start(r.board.id);
-      if (r.board.daily || r.board.id === 95) return command('atlas');
-      return start(r.board.id+1);
+      if (r.board.daily || r.board.index === 95) return command('atlas');
+      return start(stitchId(r.board.index+1,r.board.stitch));
     }
     if (key === 'watch' && r.state==='won') {
       if (!ui.replayDone) ui.original = { run:r, result:ui.result };
@@ -162,6 +174,11 @@ function command(key) {
     return;
   }
   if (screen !== 'play') return;
+  if (key === 'compare') {
+    ui.compare=!ui.compare;
+    ui.audio.play('click');
+    return;
+  }
   if (key === 'pause') return switchTo('pause',now);
   if (key === 'walk' || key === 'move') {
     ui.lastBlock = null;
@@ -170,14 +187,23 @@ function command(key) {
     return move(now);
   }
   if (key === 'cycle' && r.options.length) {
+    ui.toolHover=null;
     clearInput();
     ui.focus = (ui.focus+1)%r.options.length;
     ui.aimed = true;
     ui.audio.play('click');
   }
+  if (key === 'reel') {
+    clearInput();
+    ui.toolHover=null;
+    if (glide(r)<0 && reelOffer(r)?.ready) advance(12,now);
+    else { ui.bump=now; ui.audio.play('bump'); }
+    return;
+  }
   if (key === 'snip' || key === 'leap') {
     const cut = chosen(ui,key);
     clearInput();
+    ui.toolHover=null;
     if (!cut || !cut.ready || glide(r) >= 0) {
       ui.audio.play('bump');
       ui.bump = now;
@@ -201,9 +227,14 @@ function frame(now) {
   if (ui.screen === 'atlas') {
     overlays(c,ui,now);
   } else if (ui.screen === 'replay') {
-    followRunner(c,ui,now,field);
+    followRunner(c,ui,ui.frozen ? ui.freezeAt : now,field);
     replayDeck(c,ui);
   } else {
+    const active = ui.screen==='play' && ui.compare && chosen(ui,ui.toolHover);
+    if (ui.compared !== active) {
+      ui.compared=active;
+      ui.paths=bypass(ui.run,active);
+    }
     field(c,ui,ui.still ?? now);
     header(c,ui);
     hem(c,ui);

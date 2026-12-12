@@ -1,7 +1,7 @@
 import { box, circle, poly, line, oval, print, stamp, gold, gradient, ink } from './paint.js';
 import { glint, star } from './embroidery.js';
 
-export function sunGate(c, x, y, s, t) {
+export function sunGate(c, x, y, s, t, locked) {
   stamp(c, x, y, s, 0, () => {
     const light = c.createRadialGradient(0,0,6,0,0,61);
     light.addColorStop(0, '#ffffba');
@@ -20,12 +20,17 @@ export function sunGate(c, x, y, s, t) {
     box(c, -16,-16,32,38,[17,17,0,0], gradient(c,-18,42,'#ab3238','#f87529','#ffed43'), '#973135', 2.5);
     box(c, -29,16,58,9,4,'#ffc223',ink,2.8);
     line(c, [-24,19,24,19], '#fffbae',2.5);
-    star(c, 0,-1,12+Math.sin(t*5), '#fffac4', '#ae491b');
+    if (locked) {
+      box(c,-8,-12,16,16,8,'#3b234e','#fff1ad',3);
+      box(c,-14,-6,28,20,4,'#5f4273',ink,2.5);
+      circle(c,0,1,3.5,gold);
+      line(c,[0,1,0,7],gold,3);
+    } else star(c, 0,-1,12+Math.sin(t*5), '#fffac4', '#ae491b');
     for (const flip of [-1,1]) {
       for (let j=0; j<3; j++) circle(c,flip*20,-6+j*9,2.1,'#fffde5');
       glint(c, flip*31, Math.sin(t*2+flip)*9-5, 6+Math.cos(t*4)*2, 'white');
     }
-    for (let j=0; j<2; j++) for (let i=0; i<8; i++) {
+    if (!locked) for (let j=0; j<2; j++) for (let i=0; i<8; i++) {
       box(c,-16 + i*4,8 + j*4,4.2,4.2,0,(j+i)%2 ? '#fff' : ink);
     }
   });

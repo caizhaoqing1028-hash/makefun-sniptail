@@ -4,7 +4,7 @@ import { scissors, wings } from '../art/sewingKit.js';
 
 export function emit(ui, now) {
   for (const e of ui.run.events.splice(0)) {
-    ui.effects.push({ ...e, at: now });
+    ui.effects.push({ ...e, left:ui.run.thread.length, at: now });
     ui.audio.play(e.kind);
   }
 }
@@ -51,20 +51,24 @@ export function bursts(c, ui, now) {
         else glint(c,0,0,7,'#fff');
       });
     }
-    const msg = { dead:'WRONG TURN  −2', thorn:'OUCH  −' + e.amount + ' YARN',
+    const msg = { dead:'WRONG TURN  −2', thorn:'OUCH  −' + e.amount + ' YARN', reel:'REEL!',
+      unlock:'GATE OPEN!', locked:'LOCKED  ·  GET STAR '+e.next, order:'GET STAR '+e.next+' FIRST',
       star:'STAR  +1,200', spool:'+'+e.amount+' YARN', snip:'SNIP!', leap:'LEAP!' }[e.kind];
-    if (cut && ui.screen !== 'replay' && e === ui.effects.findLast(item=>item.kind==='snip'||item.kind==='leap')) {
+    const reel=e.kind==='reel';
+    if ((cut || reel) && ui.screen !== 'replay' && e === ui.effects.findLast(item=>['snip','leap','reel'].includes(item.kind))) {
       const bx = Math.min(1010,Math.max(270,ox));
       const by = oy>351 ? 185 : 502;
       stamp(c,bx,by,.82+.18*Math.min(1,a*8),-.04,() => {
         box(c,-218,-59,436,118,19,'#332443','#fff7bc',4);
         const net = e.saved>0 ? '−'+e.saved+(e.saved===1?' STEP':' STEPS') : e.saved<0?'DETOUR':'EVEN';
-        print(c,msg+'  '+net,0,-17,44,'#fff779','center',408);
-        print(c,e.cost+' YARN SPENT   /   '+ui.run.thread.length+' LEFT',0,29,23,'#fff6d6');
+        const caption=reel ? e.cost+' TILES IN 1 STEP' : msg+'  '+net;
+        print(c,caption,0,-17,44,reel?'#7df6ff':'#fff779','center',408);
+        const detail=reel?'REEL BACK  /  −'+e.cost+' YARN':e.cost+' YARN SPENT   /   '+e.left+' LEFT';
+        print(c,detail,0,29,23,'#fff6d6');
       });
-    } else if (msg && !cut) {
-      const bx = Math.max(110,Math.min(1170,x));
-      const by = y + (y < 230 ? 1 : -1) * (34+a*39);
+    } else if (msg && !cut && !reel) {
+      const bx = Math.max(118,Math.min(1162,x));
+      const by = y + (y < 242 ? 1 : -1) * (g.size*.49+26+a*26);
       print(c,msg,bx,by,20,'#fff48a','center',195,ink,6);
     }
     c.restore();

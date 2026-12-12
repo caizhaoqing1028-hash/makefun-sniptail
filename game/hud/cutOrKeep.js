@@ -1,6 +1,7 @@
 import { ink, paper, box, line, print, gradient } from '../art/paint.js';
 import { spool, scissors, wings } from '../art/sewingKit.js';
 import { value, capacity } from '../tail/growOrSpendYarn.js';
+import { reelOffer } from '../tools/reelBackToFork.js';
 import { points } from '../run/timedAndCountedRun.js';
 import { split } from '../race/personalGhost.js';
 import { control, clock, formatted } from './drawButtons.js';
@@ -16,39 +17,53 @@ function ticket(c, ui, type, x) {
   const active = cut && cut === chosen(ui,ui.toolHover);
   const snip = type === 'snip';
   const color = cut?.ready ? (active ? '#b5ed54' : '#a8eace') : '#ecd8bd';
-  const y = control(c,ui,type,x,618,225,57,color,'');
+  const y = control(c,ui,type,x,618,193,57,color,'');
   const name = snip ? 'SNIP' : 'LEAP';
   const price = cut?.cost ?? (snip ? 6 : 10);
   const save = cut?.saved ?? 0;
-  if (snip) scissors(c,x+29,y+31,1.04);
-  else wings(c,x+29,y+30,1);
-  print(c,name + '  −' + price + ' YARN', x+53,y+16,17,ink,'left',120);
-  box(c,x+181,y+7,36,20,5,ink);
-  print(c,snip ? 'SPC' : 'E',x+199,y+17,12,paper);
+  if (snip) scissors(c,x+23,y+30,.91);
+  else wings(c,x+23,y+30,.86);
+  print(c,name + '  −' + price + ' YARN', x+45,y+16,16,ink,'left',102);
+  box(c,x+153,y+7,33,20,5,ink);
+  print(c,snip ? 'SPC' : 'E',x+169,y+17,12,paper);
   const msg = !cut ? (snip ? 'Find a wall' : 'No landing') :
     !cut.ready ? 'Need ' + (price-ui.run.thread.length) + ' more yarn' :
     cut.warning ? cut.warning+' !' :
     save > 0 ? 'SAVE ' + save + (save===1?' STEP':' STEPS') : save < 0 ? 'DETOUR  +' + (-save) : 'SAME DISTANCE';
   const arrow = cut?.ready ? ['→ ','↓ ','← ','↑ '][cut.d] : '';
-  print(c,arrow+msg,x+52,y+40,18,cut?.ready && !cut.warning && save>0 ? '#00523e':'#893641','left',162);
+  print(c,arrow+msg,x+42,y+40,17,cut?.ready && !cut.warning && save>0 ? '#00523e':'#893641','left',144);
+}
+
+function reel(c,ui) {
+  const offer=reelOffer(ui.run);
+  const x=683;
+  const y=control(c,ui,'reel',x,618,160,57,offer?.ready?'#87eafa':'#e7dbc9','');
+  const header=offer ? 'REEL  −'+offer.cost+' YARN' : 'REEL';
+  const label=!offer ? 'Pass a fork' : offer.ready ? '↶ '+offer.cost+' tiles back' : 'Short on yarn';
+  print(c,header,x+12,y+16,16,ink,'left',106);
+  box(c,x+124,y+7,28,20,5,ink);
+  print(c,'F',x+138,y+17,13,paper);
+  print(c,label,x+80,y+40,17,offer?.ready?'#144477':'#783544','center',145);
 }
 
 export function hem(c, ui) {
   const run = ui.run, b = run.board;
   box(c,-4,604,1288,132,22,gradient(c,608,90,'#fff9d9','#ffe6b2'),ink,4);
-  spool(c,38,646,1.5);
-  print(c,'TAIL  ' + run.thread.length + ' / ' + capacity,73,630,22,ink,'left',164);
-  print(c,'KEEP  +' + formatted(value * run.thread.length),332,631,17,'#aa2d35','right',119);
-  box(c,72,650,260,19,9,'#8d5146',ink,2);
+  spool(c,32,646,1.17);
+  print(c,'TAIL  ' + run.thread.length + '/' + capacity,60,630,20,ink,'left',109);
+  print(c,'KEEP +' + formatted(value * run.thread.length),270,631,16,'#aa2d35','right',96);
+  box(c,59,650,211,19,9,'#8d5146',ink,2);
   for (let i=0; i<capacity; i++) {
-    box(c,76+i*10.55,653,9,13,3,i<run.thread.length ? '#ff5832':'#ddad8b');
-    if (i<run.thread.length) line(c,[78+i*10.55,657,82+i*10.55,656],'#ffcf80',2.4);
+    const x=63+i*8.5;
+    box(c,x,653,7,13,2,i<run.thread.length ? '#ff5832':'#ddad8b');
+    if (i<run.thread.length) line(c,[x+2,657,x+5,656],'#ffcf80',2);
   }
-  ticket(c,ui,'snip',349);
-  ticket(c,ui,'leap',585);
-  control(c,ui,'cycle',821,618,90,57,'#fffaf0','');
-  print(c,'TAB',866,635,15,'#865148');
-  print(c,'Aim  ↻',866,656,17);
+  ticket(c,ui,'snip',279);
+  ticket(c,ui,'leap',481);
+  reel(c,ui);
+  control(c,ui,'cycle',852,618,68,57,'#fffaf0','');
+  print(c,'TAB',886,635,15,'#865148');
+  print(c,'Aim ↻',886,656,16);
   print(c,'SCORE',993,628,15,'#87534f');
   print(c,formatted(points(run)),993,654,27,ink,'center',140);
   line(c,[1070,620,1070,671],'#d7a87d',2);
@@ -64,9 +79,10 @@ export function hem(c, ui) {
     print(c,b.sprint ? 'SPRINT' : 'BEAT PAR',1175,655,21,'#00735b');
   }
   box(c,0,686,1280,34,0,ink);
-  print(c,'WASD / Click   ·   R Retry   ·   P Pause   ·   M Sound   ·   L Atlas',16,703,16,paper,'left',485);
+  print(c,'WASD / Click   ·   C Compare   ·   R Retry   ·   P Pause   ·   L Atlas',16,703,16,paper,'left',485);
   const rule = b.index===0 ? 'New tile  +1 yarn    /    Red spool  +5    /    Empty dead end  −2 steps' : b.hint;
   const proof = ui.ghost ? 'PB REPLAY EXACT' : 'INPUT REPLAY';
-  const status = run.steps<4 ? rule : '96 MAZES   /   6 QUILTS   /   24 SPRINTS   /   DAILY   /   '+proof;
+  const status = b.stitch ? (run.goal===b.exit?'ALL STARS STITCHED   /   EXIT OPEN!':'STAR STITCH   /   1 → 2 → 3 OPENS THE EXIT   /   TARGET '+(run.stars+1))
+    : run.steps<4 ? rule : '96 MAZES  /  6 QUILTS  /  STAR STITCH  /  DAILY  /  '+proof;
   print(c,status,1264,703,21,'#ffd876','right',744);
 }

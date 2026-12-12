@@ -1,19 +1,36 @@
-import { box, line, print, ink, paper, gold, stitch, circle } from '../art/paint.js';
+import { box, print, ink, paper, gold, stitch, circle, stamp } from '../art/paint.js';
 import { clock, control } from '../hud/drawButtons.js';
+import { position } from '../feel/reelAlongYarn.js';
 
 export function followRunner(c, ui, now, draw) {
-  const { geo:g, run:r } = ui;
-  const [x,y] = g.point(r.cell);
-  const [u,v] = ui.origin || [x,y];
-  const f = 1 - Math.pow(1-Math.min(1,Math.max(0,(now-ui.moved)/130)),3);
-  const z = 2.08;
-  const dx = Math.max(1280*(1-z),Math.min(0,640-(u+(x-u)*f)*z));
-  const dy = Math.max(602*(1-z),Math.min(96*(1-z),346-(v+(y-v)*f)*z));
+  const [x,y] = position(ui,now);
+  const shot=ui.frozen && ui.run.reels.get(ui.run.steps-1);
+  const z = shot ? 1.75 : 2.08;
+  const pts = shot ? shot.map(ui.geo.point) : [[x,y]];
+  const mid = axis => (Math.min(...pts.map(v=>v[axis]))+Math.max(...pts.map(v=>v[axis])))*.5;
+  const dx = Math.max(1280*(1-z),Math.min(0,(shot ? 493:640)-mid(0)*z));
+  const dy = Math.max(602*(1-z),Math.min(96*(1-z),346-mid(1)*z));
   c.save();
   c.translate(dx,dy);
   c.scale(z,z);
   draw(c,ui,now);
   c.restore();
+  const event=ui.effects.find(e=>e.kind==='reel'||e.kind==='leap'||e.kind==='snip');
+  if (ui.frozen && event) {
+    const reel=event.kind==='reel';
+    const locY=y*z+dy;
+    const bx=x*z+dx>754 ? 272:1008;
+    const by=locY<348 ? 470:220;
+    stamp(c,bx,by,1,-.04,()=>{
+      box(c,-238,-80,476,160,24,ink,paper,5);
+      stitch(c,-229,-70,458,140,17,'#f6de9c',2);
+      const action=reel?'REEL BACK':event.kind==='snip'?'SEAM OPEN':'WALL LEAP';
+      print(c,action,0,-34,47,reel?'#67eafe':gold,'center',418);
+      const label=reel?event.cost+' TILES IN 1 STEP':event.saved>0?'SAVE '+event.saved+' STEPS':'TAKE A DETOUR';
+      print(c,label,0,10,30,paper,'center',414);
+      print(c,event.cost+' YARN SPENT   /   '+event.left+' KEPT',0,48,19,gold,'center',422);
+    });
+  }
 }
 
 export function replayDeck(c,ui) {
@@ -25,7 +42,8 @@ export function replayDeck(c,ui) {
   stitch(c,13,14,1254,692,14,'#aaeaff',1.4);
   circle(c,54,52,13,'#ff4e54',paper,3);
   print(c,'INPUT REPLAY',83,50,44,'#fffcd1','left',362);
-  print(c,run.board.name.toUpperCase()+'    /    MAZE '+(run.board.index+1),632,37,18,'#acdbfa','center',345);
+  const label=run.board.stitch?'STAR STITCH ':'MAZE ';
+  print(c,run.board.name.toUpperCase()+'    /    '+label+(run.board.index+1),632,37,18,'#acdbfa','center',345);
   print(c,clock(run.elapsed)+'   /   '+clock(original.run.elapsed),632,65,25,paper);
   control(c,ui,'rate',847,28,99,46,gold,'×'+ui.rate+'  E');
   control(c,ui,'toggle',955,28,142,46,'#94ebfa',ui.frozen?'Play   P':'Pause   P');
@@ -33,19 +51,30 @@ export function replayDeck(c,ui) {
   box(c,33,615,1214,10,5,'#675579');
   box(c,33,615,1214*n/replay.length,10,5,'#7df5f4');
   for (const [k,row] of replay.entries()) {
-    if (row[1]>=4) circle(c,33+1214*(k+1)/replay.length,620,8,gold,ink,2);
+    const pos=33+1214*(k+1)/replay.length;
+    if (row[1]>=4) {
+      circle(c,pos,620,9,row[1]===12?'#67eafe':gold,ink,2);
+      ui.buttons.push({key:'seek-'+(k+1),x:pos-9,y:607,w:18,h:25});
+    }
+  }
+  for (let k=0;k<replay.length;k++) {
+    const width=1214/replay.length;
+    ui.buttons.push({key:'seek-'+(k+1),x:33+width*k,y:609,w:width,h:22});
   }
   print(c,n+' / '+replay.length+' MOVES',42,653,25,paper,'left',234);
-  print(c,original.result?'VERIFIED FINISH':'RECORDED RUN',42,682,17,'#8ef8cc','left',227);
+  const markers=replay.some(entry=>entry[1]>=4);
+  print(c,markers?'TAB   /   NEXT TOOL':original.result?'VERIFIED FINISH':'RECORDED RUN',42,682,17,'#8ef8cc','left',227);
+  if (markers) ui.buttons.push({key:'cycle',x:33,y:670,w:232,h:26});
   control(c,ui,'previous',289,646,85,42,paper,'‹ Step');
   control(c,ui,'forward',386,646,85,42,paper,'Step ›');
   const anchor = Math.min(Math.max(n-5,0),Math.max(0,replay.length-10));
   for (let k=anchor;k<Math.min(anchor+10,replay.length);k++) {
     const action = replay[k][1];
     const x = 493+(k-anchor)*75;
-    const fill = k===n-1 ? gold : action>=4 ? '#f99968' : k<n ? '#a6e2f2' : '#695781';
+    const fill = k===n-1 ? gold : action===12 ? '#67eafe' : action>=4 ? '#f99968' : k<n ? '#a6e2f2' : '#695781';
+    ui.buttons.push({key:'seek-'+(k+1),x,y:642,w:67,h:49});
     box(c,x,642,67,49,10,fill, k===n-1?'white':ink,2.5);
-    const text = action>=8?'LEAP':action>=4?'SNIP':['→','↓','←','↑'][action];
+    const text = action===12?'REEL':action>=8?'LEAP':action>=4?'SNIP':['→','↓','←','↑'][action];
     print(c,text,x+33,666,action>=4?18:32,k>=n && action<4 ? paper:ink,'center',58);
   }
 }
