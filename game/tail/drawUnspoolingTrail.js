@@ -79,7 +79,8 @@ export function cutHint(c, run, g, cut, t, detailed) {
   else wings(c,(x+u)/2,(y+v)/2,g.size/51);
   if (!detailed) return;
   const number = cut.saved;
-  const msg = number > 0 ? 'SAVE ' + number + ' STEPS' : number < 0 ? '+' + -number + ' STEPS' : 'EVEN ROUTE';
+  const unit = Math.abs(number)===1 ? ' STEP':' STEPS';
+  const msg = number > 0 ? 'SAVE ' + number + unit : number < 0 ? '+' + -number + unit : 'EVEN ROUTE';
   const avoidExit = u > 955 && v < 245;
   const side = u < 282 || (u < 994 && cut.d!==2);
   const horizontal = cut.d%2 || (cut.d===0 && u<980) || (cut.d===2 && u>290);

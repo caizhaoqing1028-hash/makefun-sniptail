@@ -1,30 +1,47 @@
 import { borderGarden, drawWalls } from '../maze/stitchedWalls.js';
 import { drawCloth } from '../map/surveyedCloth.js';
 import { palette } from './dyedWool.js';
-import { dangerMarks } from '../feel/deadEndWarning.js';
+import { dangerMarks, costAndWarning } from '../map/knottedDeadEnds.js';
 import { drawTrail, cutHint } from '../tail/drawUnspoolingTrail.js';
 import { spool, treasure, burr } from './sewingKit.js';
 import { sunGate } from './sunGate.js';
 import { hare, playerMarker } from './pipTheHare.js';
-import { line, box, stamp, print, circle, oval, ink } from './paint.js';
+import { line, box, stamp, print, circle, oval } from './paint.js';
 import { ghostFrame } from '../race/personalGhost.js';
 import { chosen } from '../hud/cutOrKeep.js';
 import { bursts } from '../feel/threadBurst.js';
+
+function sheet(canvas, scale) {
+  if (canvas.width!==1280*scale) {
+    canvas.width = 1280*scale;
+    canvas.height = 720*scale;
+  }
+  const c = canvas.getContext('2d');
+  c.setTransform(scale,0,0,scale,0,0);
+  c.lineCap = c.lineJoin = 'round';
+  return c;
+}
 
 function base(ui) {
   const { run, geo } = ui;
   if (ui.baseStep === run.steps && ui.layer) return ui.layer;
   const canvas = ui.layer ??= document.createElement('canvas');
   const scale = ui.screen === 'replay' ? 2 : 1;
-  canvas.width = 1280*scale;
-  canvas.height = 720*scale;
-  const c = canvas.getContext('2d');
-  c.scale(scale,scale);
-  c.lineCap = c.lineJoin = 'round';
+  const c = sheet(canvas,scale);
   const p = palette(run.board.world);
-  borderGarden(c,p,run.board.seed);
+  // Flowers, seams and the border only change when a wall opens.
+  if (ui.wallBoard!==run.board || ui.wallCount!==run.doors.length || ui.wallScale!==scale) {
+    const layer=ui.walls ??= document.createElement('canvas');
+    const wc=sheet(layer,scale);
+    borderGarden(wc,p,run.board.seed);
+    wc.clearRect(geo.x,geo.y,geo.width,geo.height);
+    drawWalls(wc,run.board,geo,p);
+    ui.wallBoard=run.board;
+    ui.wallCount=run.doors.length;
+    ui.wallScale=scale;
+  }
   drawCloth(c,run,geo,p);
-  drawWalls(c,run.board,geo,p);
+  c.drawImage(ui.walls,0,0,1280,720);
   ui.baseStep = run.steps;
   return canvas;
 }
@@ -90,6 +107,7 @@ export function field(c, ui, now) {
   prizes(c,run,g,t);
   sunGate(c,...g.point(run.board.exit), Math.min(1.2,s*1.05),t);
   rival(c,ui,t);
+  if (ui.screen==='play' && !ui.preview.length) costAndWarning(c,run,g,hint ? cut : null,t);
   if (hint) {
     cutHint(c,run,g,cut,t,true);
   }

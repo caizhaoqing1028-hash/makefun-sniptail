@@ -1,38 +1,75 @@
 import { quilts } from './sixQuilts.js';
 import { best } from './localBest.js';
-import { control } from '../hud/drawButtons.js';
+import { changes, areaBand } from './difficultyLadder.js';
+import { sampleBoard, swatch } from './quiltSwatches.js';
+import { control, over, formatted } from '../hud/drawButtons.js';
 import { palette } from '../art/dyedWool.js';
-import { print, ink, box, paper, stitch, gold } from '../art/paint.js';
-import { star } from '../art/embroidery.js';
+import { print, ink, box, paper, stitch, gold, puff, line, gradient } from '../art/paint.js';
+import { star, button } from '../art/embroidery.js';
+import { hare } from '../art/pipTheHare.js';
+
+function patch(c, ui, x, q, focus) {
+  const p = palette(q);
+  const id = q === Math.floor(focus/16) ? focus : q*16;
+  const highlighted = id === focus;
+  const y = highlighted ? 116 : 121;
+  puff(c,x,y,197,490,21,gradient(c,y,487,p.low,p.side,p.face),ink,p.deep);
+  stitch(c,x+6,y+6,185,478,16,highlighted ? gold:'#fff4d9a0',1.6);
+  print(c,'QUILT 0'+(q+1),x+98,144,14,p.light,'center',143);
+  print(c,quilts[q][0],x+98,170,23,paper,'center',174);
+  swatch(c,x,id,p);
+  print(c,changes[q][0],x+98,331,25,paper,'center',176,ink,3);
+  print(c,changes[q][1],x+98,358,16,paper,'center',173,ink,2.5);
+  const rating = areaBand(id);
+  for (let k=0; k<6; k++) {
+    box(c,x+17+k*27.7,377,24,9,3,k<rating ? gold : p.deep,ink,1.2);
+  }
+  for (let k=0;k<16;k++) {
+    const index=q*16+k;
+    const data=best(index);
+    const left=x+12+(k%4)*44, top=399+Math.floor(k/4)*49;
+    const selected=index===focus;
+    const fast=k%4===3;
+    const tint=data?'#fff691':fast?'#ffcc82':'#fff8e1';
+    const yy=control(c,ui,'level'+index,left,top,40,39,selected?gold:tint,'',ink,16,9);
+    if (selected) box(c,left-2,yy-2,44,47,10,null,'#fffbea',3);
+    print(c,index+1,left+20,yy+(data||fast?14:20),18);
+    if (data) {
+      for(let j=0;j<data.medals;j++) star(c,left+20+(j-(data.medals-1)/2)*10,yy+29,4.7,gold,ink);
+    } else if(fast) print(c,'FAST',left+20,yy+29,10,'#892736');
+  }
+}
 
 export function pickQuilt(c,ui) {
-  box(c,40,37,1200,642,32,paper,ink,5);
-  stitch(c,51,48,1178,620,22,'#c5905b',2);
-  print(c,'THE QUILT ATLAS',79,87,37,ink,'left');
-  print(c,'96 mazes  /  6 quilts  /  Every fourth maze is a sprint.',80,125,18,'#8b4654','left');
-  control(c,ui,'daily',790,68,250,52,'#ffca45','Daily challenge   D');
-  control(c,ui,'resume',1052,68,146,52,'#a4e696','Back   Esc');
-  let cleared = 0, total = 0, stars = 0;
-  quilts.forEach(([name],q) => {
-    const y = 159 + q*74, p = palette(q);
-    box(c,76,y,126,55,13,p.low,ink,2.5);
-    print(c,name,139,y+27,16,paper,'center',115);
-    for (let k=0; k<16; k++) {
-      const n = q*16+k, x = 215 + k*61.8;
-      const data = best(n);
-      const selected = ui.atlasIndex === n;
-      const shade = data ? '#fff099' : k%4 === 3 ? p.light : '#ffedd0';
-      const yy = control(c,ui,'level'+n,x,y,54,52,selected?'#ffc339':shade,'',ink,16,11);
-      if (selected) box(c,x-3,yy-3,60,61,13,null,'#ee3d3d',3);
-      print(c,n+1,x+27,yy+21,20);
-      if (data) {
-        cleared++;
-        total += data.medals;
-        stars += data.stars;
-        for (let j=0; j<data.medals; j++) star(c,x+27+(j-(data.medals-1)/2)*13,yy+39,6,gold,ink);
-      } else print(c,k%4===3?'FAST':'·',x+27,yy+40,11);
-    }
-  });
-  print(c,cleared+' / 96 cleared    '+total+' / 288 medals    '+stars+' / 288 stars',80,633,19,ink,'left');
-  print(c,'Arrows to pick   /   Enter to start',1193,633,18,'#8f4a41','right');
+  box(c,0,0,1280,720,0,gradient(c,0,720,'#382041','#633154','#402644'));
+  for(let k=-720;k<1280;k+=32) {
+    line(c,[k,0,k+720,720],'#fff6a60b',13);
+    line(c,[k,720,k+720,0],'#2717322c',13);
+  }
+  puff(c,19,15,1242,90,22,paper,ink,'#b57559');
+  stitch(c,27,22,1226,75,15,'#c79673');
+  hare(c,73,68,.99,0,0);
+  print(c,'96 MAZES',282,58,54,'#f44635','center',332,ink,5);
+  print(c,'6 QUILTS',609,58,54,gold,'center',288,ink,5);
+  button(c,457,58,7,'#f2b046','#a34421');
+  control(c,ui,'daily',781,32,282,51,gold,'Daily challenge   D',ink,22);
+  control(c,ui,'resume',1077,32,155,51,'#9fe4b1','Back   Esc');
+  let focus=ui.atlasIndex;
+  for (let i=0;i<96;i++) {
+    if(over(ui,28+Math.floor(i/16)*207+(i%4)*44,399+Math.floor(i%16/4)*49,40,42)) focus=i;
+  }
+  for (let q=0;q<6;q++) patch(c,ui,16+q*207,q,focus);
+  const b=sampleBoard(focus);
+  const data=best(focus);
+  const tag=b.sprint?'SPRINT':'MAZE';
+  print(c,tag+' '+(focus+1)+'   /   '+b.w+' × '+b.h+'   /   PAR '+b.par+'   /   '+b.limit+' STEPS',24,643,21,paper,'left',550);
+  print(c,data?'PB  '+formatted(data.score)+' PTS   /   '+data.stars+' STARS':'Arrows to select    ·    Enter to play',1255,643,19,paper,'right',420);
+  let cleared=0, total=0, stars=0;
+  for(let n=0;n<96;n++) {
+    const save=best(n);
+    if (save) { cleared++; total+=save.medals; stars+=save.stars; }
+  }
+  box(c,0,669,1280,51,0,ink);
+  print(c,cleared+' / 96 cleared    ·    '+total+' / 288 medals    ·    '+stars+' / 288 stars',24,693,18,gold,'left',592);
+  print(c,'BARS = MAZE SIZE    /    24 FAST MAZES HAVE TIGHTER LIMITS',1254,693,17,paper,'right',632);
 }

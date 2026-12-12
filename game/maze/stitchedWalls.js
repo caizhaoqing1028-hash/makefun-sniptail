@@ -52,7 +52,6 @@ function layout(b, g) {
 export function drawWalls(c, board, g, p) {
   const { path, joints, clips } = layout(board, g);
   const w = g.thickness;
-  const random = stream(board.seed);
   const band = (dy, amount, tint) => {
     c.save();
     c.translate(0, dy * w);
@@ -78,6 +77,7 @@ export function drawWalls(c, board, g, p) {
   band(-.08, .09, '#ffffccda');
   c.setLineDash([]);
   for (const { cx, cy, n } of joints.values()) {
+    const random = stream((board.seed ^ (Math.round(cx)*31337) ^ (Math.round(cy)*73571)) || 1);
     const r = random();
     if (n === 1) {
       button(c, cx, cy - .1*w, w * .39, p.light, p.low);

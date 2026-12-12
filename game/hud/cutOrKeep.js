@@ -13,7 +13,7 @@ export function chosen(ui, type) {
 
 function ticket(c, ui, type, x) {
   const cut = chosen(ui,type);
-  const active = cut && cut === chosen(ui);
+  const active = cut && cut === chosen(ui,ui.toolHover);
   const snip = type === 'snip';
   const color = cut?.ready ? (active ? '#b5ed54' : '#a8eace') : '#ecd8bd';
   const y = control(c,ui,type,x,618,225,57,color,'');
@@ -28,8 +28,9 @@ function ticket(c, ui, type, x) {
   const msg = !cut ? (snip ? 'Find a wall' : 'No landing') :
     !cut.ready ? 'Need ' + (price-ui.run.thread.length) + ' more yarn' :
     cut.warning ? cut.warning+' !' :
-    save > 0 ? 'SAVE ' + save + ' STEPS' : save < 0 ? 'DETOUR  +' + (-save) : 'SAME DISTANCE';
-  print(c,msg,x+55,y+40,18,cut?.ready && save>0 ? '#00523e':'#893641','left',160);
+    save > 0 ? 'SAVE ' + save + (save===1?' STEP':' STEPS') : save < 0 ? 'DETOUR  +' + (-save) : 'SAME DISTANCE';
+  const arrow = cut?.ready ? ['→ ','↓ ','← ','↑ '][cut.d] : '';
+  print(c,arrow+msg,x+52,y+40,18,cut?.ready && !cut.warning && save>0 ? '#00523e':'#893641','left',162);
 }
 
 export function hem(c, ui) {
@@ -62,9 +63,10 @@ export function hem(c, ui) {
     print(c,'ON FOOT  ' + b.par + ' STEPS',1175,630,16,'#87534f');
     print(c,b.sprint ? 'SPRINT' : 'BEAT PAR',1175,655,21,'#00735b');
   }
-  box(c,0,687,1280,33,0,ink);
-  print(c,'WASD / Click a lane    ·    R  Retry    ·    P  Pause    ·    M  Sound    ·    L  Atlas',18,703,15,paper,'left',652);
+  box(c,0,686,1280,34,0,ink);
+  print(c,'WASD / Click   ·   R Retry   ·   P Pause   ·   M Sound   ·   L Atlas',16,703,16,paper,'left',485);
   const rule = b.index===0 ? 'New tile  +1 yarn    /    Red spool  +5    /    Empty dead end  −2 steps' : b.hint;
-  const status = run.steps<4 ? rule : '96 MAZES   /   6 QUILTS   /   24 SPRINTS   /   DAILY   /   PB REPLAY';
-  print(c,status,1262,703,15,'#ffd876','right',598);
+  const proof = ui.ghost ? 'PB REPLAY EXACT' : 'INPUT REPLAY';
+  const status = run.steps<4 ? rule : '96 MAZES   /   6 QUILTS   /   24 SPRINTS   /   DAILY   /   '+proof;
+  print(c,status,1264,703,21,'#ffd876','right',744);
 }

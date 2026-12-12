@@ -1,19 +1,20 @@
 import { blindEnd } from '../depth/wrongTurnCost.js';
 import { exits } from '../maze/walkableRoutes.js';
-import { line, print, circle } from '../art/paint.js';
 
-export function dangerMarks(c, run, g, t) {
-  const nearby = exits(run.board, run.cell);
-  for (const cell of run.seen) {
-    if (!blindEnd(run,cell) || cell === run.cell) continue;
-    const [x,y] = g.point(cell);
-    if (nearby.includes(cell)) {
-      circle(c,x,y,15 + 1.5*Math.sin(t*6),'#ce273d','#fff7c4',2.5);
-      print(c,'−2',x,y,16,'white');
-    } else {
-      const r = g.size*.087;
-      line(c,[x-r,y-r,x+r,y+r],'#c8534c',3);
-      line(c,[x-r,y+r,x+r,y-r],'#c8534c',3);
+// Read the next visible lane up to its first junction. A blind leap is a
+// separate danger even when its landing is not reachable on foot from here.
+export function nearTrap(run) {
+  const { board, cell } = run;
+  for (const first of exits(board,cell)) {
+    let prev = cell, here = first;
+    for (let n=1;n<=3 && run.seen.has(here);n++) {
+      if (blindEnd(run,here) && !run.mistakes.has(here)) return { cell:here, steps:n, leap:false };
+      const lanes = exits(board,here).filter(next => next!==prev);
+      if (lanes.length!==1 || here===board.exit) break;
+      prev = here;
+      here = lanes[0];
     }
   }
+  const unsafe = run.options.find(o=>o.ready && o.warning==='DEAD END' && run.seen.has(o.landing));
+  return unsafe ? { cell:unsafe.landing, leap:true, d:unsafe.d } : null;
 }

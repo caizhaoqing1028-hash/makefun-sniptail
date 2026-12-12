@@ -1,6 +1,6 @@
 import { ink, gold, paper, box, print, stitch } from '../art/paint.js';
 import { control } from './drawButtons.js';
-import { results } from '../feel/finishAtTheGate.js';
+import { results } from './routeResults.js';
 import { arrival } from '../feel/threadBurst.js';
 import { pickQuilt } from '../atlas/quiltPicker.js';
 
@@ -12,7 +12,7 @@ function guide(c,ui) {
     ['Walk', 'WASD / arrows, or click a lane. Reach EXIT before steps run out.'],
     ['Grow', 'Fresh steps add 1 yarn. Red spools add 5. Keep yarn for 100 each.'],
     ['Snip', 'Space opens the marked wall for 6 yarn. Gold seams cost 9.'],
-    ['Leap', 'E hops two tiles for 10 yarn. Tab cycles targets. Click one to cut.'],
+    ['Leap', 'E hops two tiles for 10 yarn. Tab to aim. Click the marked tile.'],
     ['Choose', 'Gold trail = yarn at risk. Each step left at EXIT earns 120.'],
     ['Watch out', 'Empty dead ends cost 2 extra steps. Thorns take up to 4 yarn.'],
     ['Score', 'Stars add 1,200. Fresh tiles add 10. The time bonus ticks down.'],

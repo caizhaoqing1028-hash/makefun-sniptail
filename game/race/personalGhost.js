@@ -7,10 +7,13 @@ export function ghostFrame(tape, ms) {
 }
 
 export function verifyTape(id, tape, expected) {
+  if (!Array.isArray(tape) || !tape.length || tape.length>1000) return false;
   const copy = newRun(id);
-  for (const [ms, action, to] of tape) {
-    if (!Number.isSafeInteger(ms) || ms < copy.elapsed || !Number.isInteger(action)
-        || action < 0 || action > 11 || !perform(copy, action, ms) || copy.cell !== to) return false;
+  for (const row of tape) {
+    if (!Array.isArray(row) || row.length!==3) return false;
+    const [ms, action, to] = row;
+    if (!Number.isSafeInteger(ms) || ms < copy.elapsed
+        || !perform(copy, action, ms) || copy.cell !== to) return false;
   }
   return copy.state === 'won' && points(copy) === expected;
 }

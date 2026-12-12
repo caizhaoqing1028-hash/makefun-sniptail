@@ -26,4 +26,6 @@ One full-width fabric diorama. Puffy embroidered walls, cool unexplored fabric, 
 
 Static browser modules under game/. Route trades, exploration, clock, wrong turns, ghost, controls, drawing and sound stay separate. The root TypeScript hand-in uses the unchanged kit library. No downloaded assets or runtime libraries.
 
-Cover the live cost of a useful cut. Show a seam opening on another quilt, a personal ghost racing on a harder one, then a finished route and result. Use normal play for every shot. Inspect the actual reduced contact sheet twice while improving play. Title direction is SNIPTAIL — Grow your tail or cut through walls, followed by verified course and challenge counts.
+Four live captures show a shortcut against a verified personal ghost, a leap across a seam, the six playable atlas panels and a three-star finish with both jumps marked. Every atlas thumbnail is built from its own course. The save tape must reproduce the same moves, tiles, finish and score before a ghost appears.
+
+SNIPTAIL — Keep your tail for points or cut through walls · 96 mazes · 6 quilts · 24 sprints · 288 stars · Daily maze · PB ghost & replay

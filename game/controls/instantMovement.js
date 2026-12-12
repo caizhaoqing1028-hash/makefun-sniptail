@@ -1,3 +1,5 @@
+import { arrowPick } from '../atlas/difficultyLadder.js';
+
 const directions = {
   ArrowRight:0, KeyD:0, ArrowDown:1, KeyS:1,
   ArrowLeft:2, KeyA:2, ArrowUp:3, KeyW:3
@@ -20,7 +22,8 @@ export function wireKeys(ui, command, wake) {
     if (e.code === 'KeyD' && ['atlas','pause'].includes(ui.screen)) return command('daily');
     if (d == null) return command(keys[e.code]);
     if (ui.screen === 'atlas') {
-      ui.atlasIndex = (ui.atlasIndex + [1,16,-1,-16][d] + 96)%96;
+      ui.pointer = null;
+      ui.atlasIndex = arrowPick(ui.atlasIndex,d);
       return;
     }
     if (ui.screen !== 'play') return;

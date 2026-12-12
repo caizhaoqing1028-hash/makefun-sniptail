@@ -4,6 +4,7 @@ import { exits, pathTo } from '../game/maze/walkableRoutes.js';
 import { verifyTape } from '../game/race/personalGhost.js';
 import { exploredPercent } from '../game/map/fillAsYouExplore.js';
 import { blindEnd } from '../game/depth/wrongTurnCost.js';
+import { arrowPick } from '../game/atlas/difficultyLadder.js';
 
 const seen = new Set();
 const totals = {solved:0, sprint:0, ice:0, snips:0, leaps:0, dead:0, stars:0, cleanUnderPar:0};
@@ -44,12 +45,18 @@ for (const id of ids) {
   if(typeof id==='number'){
     totals.stars+=b.stars.size;
     totals.sprint+=Number(b.sprint);
+    for(let dir=0;dir<4;dir++) {
+      const moved=arrowPick(id,dir);
+      assert(moved>=0 && moved<96);
+      assert.equal(arrowPick(moved,dir^2),id);
+    }
     const end=Array.from(b.links.keys()).find(i=>blindEnd(r,i)&&pathTo(b,b.start,i).length<b.limit-2&&!pathTo(b,b.start,i).includes(b.exit));
     if(end!=null){
       const danger=newRun(id);
       walk(danger,end);
       assert.equal(danger.penalty,2);
       assert(danger.errors>0);
+      assert.equal(danger.mistakes.get(end).cost,2);
       totals.dead++;
     }
     for (const kind of ['snip','leap']) {
@@ -96,6 +103,7 @@ for (const id of ids) {
   assert(left(r)>0);
   assert.equal(r.penalty,0);
   assert(verifyTape(id,r.tape,points(r)));
+  assert(!verifyTape(id,r.tape,points(r)+1));
   totals.solved++;
 }
 const lost=newRun(0);
@@ -104,4 +112,17 @@ for(let n=0;n<lost.board.limit;n++) walk(lost,n%2?a:z);
 assert.equal(lost.state,'lost');
 assert(!perform(lost,0,20000));
 assert.equal(newRun(0).steps,0);
+const fork=newRun(8);
+for (const tip of [2,34,69]) walk(fork,tip);
+assert.equal(fork.trap.cell,71);
+assert(fork.trap.leap);
+const detour = structuredClone(fork);
+assert(perform(detour,8+fork.trap.d,8000));
+assert.equal(detour.penalty-fork.penalty,2);
+const quote=fork.options[0];
+const before=fork.dist[fork.cell];
+assert(perform(fork,4+quote.d,8000));
+assert.equal(before-1-fork.dist[fork.cell],quote.saved);
+assert.equal(quote.cost,6);
+assert.equal(quote.saved,12);
 console.log(totals, 'Unique mazes:',seen.size);

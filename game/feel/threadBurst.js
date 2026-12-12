@@ -58,7 +58,8 @@ export function bursts(c, ui, now) {
       const by = oy>351 ? 185 : 502;
       stamp(c,bx,by,.82+.18*Math.min(1,a*8),-.04,() => {
         box(c,-218,-59,436,118,19,'#332443','#fff7bc',4);
-        print(c,msg+'  '+ (e.saved>0 ? '−'+e.saved+' STEPS' : 'DETOUR'),0,-17,44,'#fff779','center',408);
+        const net = e.saved>0 ? '−'+e.saved+(e.saved===1?' STEP':' STEPS') : e.saved<0?'DETOUR':'EVEN';
+        print(c,msg+'  '+net,0,-17,44,'#fff779','center',408);
         print(c,e.cost+' YARN SPENT   /   '+ui.run.thread.length+' LEFT',0,29,23,'#fff6d6');
       });
     } else if (msg && !cut) {
@@ -72,7 +73,7 @@ export function bursts(c, ui, now) {
 
 export function arrival(c, ui, now) {
   if (ui.run.state !== 'won') return;
-  const age = 1-(ui.until-now)/1150;
+  const age = 1-(ui.until-now)/ui.durationAtGate;
   if (age < .1 || age > 1) return;
   const time = Math.min(1,(age-.1)*2.25);
   const easing = 1-(1-time)**3;

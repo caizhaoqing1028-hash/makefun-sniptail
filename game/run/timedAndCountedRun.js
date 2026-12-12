@@ -2,6 +2,8 @@ import { freshStitch, value } from '../tail/growOrSpendYarn.js';
 import { compareCuts, cutRoute } from '../tools/snipWallOrLeap.js';
 import { reveal } from '../map/fillAsYouExplore.js';
 import { chargeMistake } from '../depth/wrongTurnCost.js';
+import { nearTrap } from '../feel/deadEndWarning.js';
+import { settleStep } from '../feel/finishAtTheGate.js';
 import { buildQuilt } from '../maze/placeRewardsAndHazards.js';
 import { across, slideDirection } from '../maze/walkableRoutes.js';
 
@@ -10,12 +12,13 @@ export function newRun(id) {
   const run = {
     board, cell: board.start, facing: 0, dist: board.walk,
     visited: new Set([board.start]), seen: new Set(), thread: [],
-    trail: [board.start], doors: [], tape: [], events: [],
+    trail: [board.start], doors: [], tape: [], events: [], mistakes: new Map(),
     steps: 0, penalty: 0, errors: 0, torn: 0, stars: 0, cuts: 0, spent: 0, saved: 0,
     elapsed: 0, state: 'playing'
   };
   reveal(run, board.start);
   run.options = compareCuts(run);
+  run.trap = nearTrap(run);
   return run;
 }
 
@@ -34,6 +37,9 @@ export function medals(run) {
 
 export function perform(run, action, ms) {
   if (run.state !== 'playing') return false;
+  if (!Number.isInteger(action) || action < 0 || action >= 12) return false;
+  const ice = glide(run);
+  if (ice >= 0 && action !== ice) return false;
   const { board: b, cell: from } = run;
   const d = action % 4;
   const tool = action >= 4;
@@ -57,9 +63,8 @@ export function perform(run, action, ms) {
   chargeMistake(run);
   reveal(run, cell);
   run.options = compareCuts(run);
-  if (cell === b.exit) run.state = 'won';
-  else if (left(run) <= 0) run.state = 'lost';
-  if (run.state !== 'playing') run.events.push({ kind: run.state, cell });
+  run.trap = nearTrap(run);
+  settleStep(run,left(run));
   return true;
 }
 

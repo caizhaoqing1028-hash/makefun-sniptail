@@ -17,6 +17,8 @@ export function chargeMistake(run) {
   } else if (blindEnd(run, cell)) {
     run.penalty += 2;
     run.errors++;
+    run.mistakes.set(cell,{ from:run.trail.at(-2), cost:(run.mistakes.get(cell)?.cost || 0)+2 });
+    run.lastMistake = cell;
     run.events.push({ kind: 'dead', cell, amount: 2 });
   }
 }

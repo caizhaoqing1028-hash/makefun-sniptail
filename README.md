@@ -30,7 +30,9 @@ The gate is always in the upper right. The clock starts on your first move. A fr
 
 The score includes 120 per remaining step, 100 per kept strand, 1,200 per star and 10 per distinct tile, including the start. A 2,000-point time bonus decays by one every 50 ms. Earn one medal for finishing, one for a clean run and one for using fewer steps than the shortest unassisted walk. Best scores, move tapes, medals and star counts stay in this browser. The ghost follows the highest-scoring finish. Its split compares your clock with its first arrival at the same tile.
 
-Each of six quilts contains 16 mazes, with a tighter sprint budget every fourth course. The daily seed changes at midnight UTC. The atlas lets you try any course immediately.
+Each of six quilts contains 16 mazes, with a tighter sprint budget every fourth course. The daily seed changes at midnight UTC. The atlas lets you try any course immediately. Hover over a number or use arrow keys to preview the actual board, size, walking par and allowance.
+
+The marker on the last empty dead end shows how many steps it cost. A red warning points out a visible dead end nearby or a risky leap. The savings shown on each tool compare the walk to the gate before and after using it, including a forced slide or a dead-end penalty on landing.
 
 ## Reproduce the checks
 

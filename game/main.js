@@ -1,9 +1,10 @@
 import { newRun, perform, glide } from './run/timedAndCountedRun.js';
+import { gateCelebration } from './feel/finishAtTheGate.js';
 import { playTape, replayAction } from './race/inputReplay.js';
-import { followRunner, replayDeck } from './race/replayCamera.js';
 import { wireKeys } from './controls/instantMovement.js';
-import { wirePointer } from './controls/pointToWalk.js';
 import { best, finish } from './atlas/localBest.js';
+import { wirePointer } from './controls/pointToWalk.js';
+import { followRunner, replayDeck } from './race/replayCamera.js';
 import { dateKey } from './atlas/sixQuilts.js';
 import { field } from './art/playfield.js';
 import { chosen, hem } from './hud/cutOrKeep.js';
@@ -86,8 +87,7 @@ function advance(action, now, tapeTime) {
     if (ui.replay) ui.replayDone = true;
     else ui.result = finish(r);
     clearInput();
-    ui.screen = 'landing';
-    ui.until = now + (r.state==='won' ? 1150:540);
+    gateCelebration(ui,now);
   }
 }
 
@@ -198,7 +198,9 @@ function frame(now) {
   }
   ui.buttons = [];
   c.lineJoin = c.lineCap = 'round';
-  if (ui.screen === 'replay') {
+  if (ui.screen === 'atlas') {
+    overlays(c,ui,now);
+  } else if (ui.screen === 'replay') {
     followRunner(c,ui,now,field);
     replayDeck(c,ui);
   } else {
