@@ -15,7 +15,7 @@ export function buildQuilt(id) {
   b.gold = new Set();
   const tips = [];
   for (let i = 0; i < b.links.length; i++) {
-    if (i === b.exit || i === b.start) continue;
+    if (!b.mask[i] || i === b.exit || i === b.start) continue;
     const ways = exits(b, i).length;
     if (!main.has(i) && ways === 1) tips.push(i);
     if (b.world >= 1 && ways === 2 && !main.has(i) && random() < 0.09) b.thorns.add(i);

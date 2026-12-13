@@ -2,7 +2,7 @@ import { ink, paper, box, line, print, gradient } from '../art/paint.js';
 import { spool, scissors, wings } from '../art/sewingKit.js';
 import { value, capacity } from '../tail/growOrSpendYarn.js';
 import { reelOffer } from '../tools/reelBackToFork.js';
-import { points } from '../run/timedAndCountedRun.js';
+import { carried,points } from '../run/timedAndCountedRun.js';
 import { split } from '../race/personalGhost.js';
 import { control, clock, formatted } from './drawButtons.js';
 
@@ -18,7 +18,7 @@ function ticket(c, ui, type, x) {
   const snip = type === 'snip';
   const color = cut?.ready ? (active ? '#b5ed54' : '#a8eace') : '#ecd8bd';
   const y = control(c,ui,type,x,618,193,57,color,'');
-  const name = snip ? 'SNIP' : 'LEAP';
+  const name = snip ? 'SNIP' : cut?.gap?'GAP LEAP':'LEAP';
   const price = cut?.cost ?? (snip ? 6 : 10);
   const save = cut?.saved ?? 0;
   if (snip) scissors(c,x+23,y+30,.91);
@@ -53,9 +53,12 @@ export function hem(c, ui) {
   print(c,'TAIL  ' + run.thread.length + '/' + capacity,60,630,20,ink,'left',109);
   print(c,'KEEP +' + formatted(value * run.thread.length),270,631,16,'#aa2d35','right',96);
   box(c,59,650,211,19,9,'#8d5146',ink,2);
+  const selected=chosen(ui,ui.toolHover);
+  const spend=ui.toolHover==='reel'?reelOffer(run):selected;
+  const count=spend?.ready && (ui.aimed||ui.toolHover||spend.saved>0)?spend.cost:0;
   for (let i=0; i<capacity; i++) {
     const x=63+i*8.5;
-    box(c,x,653,7,13,2,i<run.thread.length ? '#ff5832':'#ddad8b');
+    box(c,x,653,7,13,2,i<count?'#ffcb2c':i<run.thread.length ? '#ff5832':'#ddad8b');
     if (i<run.thread.length) line(c,[x+2,657,x+5,656],'#ffcf80',2);
   }
   ticket(c,ui,'snip',279);
@@ -64,8 +67,9 @@ export function hem(c, ui) {
   control(c,ui,'cycle',852,618,68,57,'#fffaf0','');
   print(c,'TAB',886,635,15,'#865148');
   print(c,'Aim ↻',886,656,16);
-  print(c,'SCORE',993,628,15,'#87534f');
-  print(c,formatted(points(run)),993,654,27,ink,'center',140);
+  const won=run.state==='won';
+  print(c,won?'FINAL SCORE':'RUN SCORE',993,628,15,'#87534f');
+  print(c,formatted(won?points(run):carried(run)),993,654,27,ink,'center',140);
   line(c,[1070,620,1070,671],'#d7a87d',2);
   if (ui.ghost) {
     const gap = split(run,ui.ghost);
@@ -79,10 +83,12 @@ export function hem(c, ui) {
     print(c,b.sprint ? 'SPRINT' : 'BEAT PAR',1175,655,21,'#00735b');
   }
   box(c,0,686,1280,34,0,ink);
-  print(c,'WASD / Click   ·   C Compare   ·   R Retry   ·   P Pause   ·   L Atlas',16,703,16,paper,'left',485);
-  const rule = b.index===0 ? 'New tile  +1 yarn    /    Red spool  +5    /    Empty dead end  −2 steps' : b.hint;
-  const proof = ui.ghost ? 'PB REPLAY EXACT' : 'INPUT REPLAY';
+  print(c,'WASD / Click   ·   C Compare   ·   R Retry   ·   L Atlas',16,703,16,paper,'left',392);
+  control(c,ui,'view',423,690,117,23,'#a9eae3',ui.scenic?'Q   Overhead':'Q   Sky view',ink,14,7);
+  const rule=b.index===0?'Walk on fresh cloth for yarn. Spend 6 to cut a wall.':b.hint;
+  const proof = ui.ghost ? 'PB GHOST' : 'REPLAY';
   const status = b.stitch ? (run.goal===b.exit?'ALL STARS STITCHED   /   EXIT OPEN!':'STAR STITCH   /   1 → 2 → 3 OPENS THE EXIT   /   TARGET '+(run.stars+1))
-    : run.steps<4 ? rule : '96 MAZES  /  6 QUILTS  /  STAR STITCH  /  DAILY  /  '+proof;
-  print(c,status,1264,703,21,'#ffd876','right',744);
+    : run.steps<4 ? rule : b.world===4?'STARLIGHT   /   '+(run.stars+1)+' TILE REACH    ·    LEAP A GAP FOR 7 YARN':
+      '96 MAZES  /  6 SKY ISLANDS  /  STAR STITCH  /  DAILY  /  '+proof;
+  print(c,ui.practice?'PRACTICE   /   NO RECORDS   /   R TO RESTART FOR SCORE':status,1264,703,20,'#ffd876','right',698);
 }

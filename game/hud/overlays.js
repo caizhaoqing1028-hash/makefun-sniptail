@@ -9,7 +9,7 @@ function guide(c,ui) {
   stitch(c,170,72,940,576,26,'#ae6652',2);
   print(c,'GROW IT OR SNIP IT?',640,119,42,ink);
   const lines = [
-    ['Walk', 'WASD / arrows, or click a lane. Reach EXIT before steps run out.'],
+    ['Walk', 'WASD / arrows or click a lane. Reach EXIT in time. Q changes view.'],
     ['Grow', 'Fresh steps add 1 yarn. Red spools add 5. Keep yarn for 100 each.'],
     ['Snip', 'Space opens the marked wall for 6 yarn. Gold seams cost 9.'],
     ['Leap', 'E hops two tiles for 10 yarn. Tab to aim. Click the marked tile.'],
@@ -17,10 +17,10 @@ function guide(c,ui) {
     ['Compare', 'C or click the map to compare walks to the current target.'],
     ['Star Stitch', 'L then Tab. Take stars in order, then exit. No extra steps.'],
     ['Choose', 'Gold trail = yarn at risk. Each step left at EXIT earns 120.'],
-    ['Watch out', 'Empty dead ends cost 2 extra steps. Thorns take up to 4 yarn.'],
+    ['Watch out', 'Dead ends cost 2 steps, cliff ends 4. Thorns take up to 4 yarn.'],
     ['Score', 'Stars add 1,200. Fresh tiles add 10. The time bonus ticks down.'],
     ['Medals', 'Reach the gate, avoid mistakes, beat the on-foot step count.'],
-    ['Race', 'Beat your best score to save a ghost. V replays a finish.']
+    ['Review', 'V replays a run. B practices from there. C races a finish against par.']
   ];
   lines.forEach(([tag,text],i) => {
     const y = 164+i*33;
@@ -36,7 +36,7 @@ export function overlays(c, ui, now) {
   ui.buttons = [];
   if (ui.screen === 'landing') return arrival(c,ui,now);
   box(c,0,0,1280,720,0,'#25123472');
-  if (ui.screen === 'atlas') return pickQuilt(c,ui);
+  if (ui.screen === 'atlas') return pickQuilt(c,ui,now);
   if (ui.screen === 'guide') return guide(c,ui);
   if (ui.screen === 'result') return results(c,ui,now/1000);
   const b = ui.run.board;
@@ -44,7 +44,7 @@ export function overlays(c, ui, now) {
   stitch(c,335,134,610,431,23,'#bf705d',2);
   print(c,'PAUSED',640,191,51);
   print(c,b.name+'   /   '+(b.daily?b.id:'Seed '+b.seed)+'   /   Par '+b.par,640,242,21,'#764457');
-  print(c,b.hint,640,283,20,ink,'center',568);
+  print(c,ui.practice?'Practice only. Retry to start a scored run.':b.hint,640,283,20,ink,'center',568);
   control(c,ui,'resume',386,333,508,52,gold,'Resume   P',ink,23);
   control(c,ui,'retry',386,402,246,50,'#ffac75','Retry   R');
   control(c,ui,'atlas',648,402,246,50,'#9fe09a','Atlas   L');

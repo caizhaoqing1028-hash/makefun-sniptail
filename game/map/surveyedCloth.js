@@ -1,36 +1,34 @@
-import { box, gradient, line, stitch, circle } from '../art/paint.js';
+import { line,poly,circle,gradient } from '../art/paint.js';
+import { stream } from '../maze/seededPassages.js';
 
-export function drawCloth(c, run, g, p) {
-  const { x, y, width, height, dx, dy } = g;
-  box(c, x, y, width, height, 0, gradient(c, y, height, p.cloud, p.dusk));
-  for (let i = 0; i < run.board.links.length; i++) {
-    const [cx, cy] = g.point(i);
-    const x0 = cx - dx / 2, y0 = cy - dy / 2;
-    if (run.seen.has(i)) {
-      box(c, x0 - .4, y0 - .4, dx + .8, dy + .8, 1, run.visited.has(i) ? '#fff9d4' : p.sun);
-      if (!run.visited.has(i)) {
-        box(c, x0, y0, dx, dy, 0, '#f2ac4626');
-        circle(c, cx, cy, 2.3, '#c4864e80');
+export function drawCloth(c,run,g,p) {
+  const b=run.board;
+  const rand=stream(b.seed^177);
+  const terrain=gradient(c,105,425,p.cloud,p.dusk);
+  const lit=gradient(c,105,425,'#fffbd2',p.sun);
+  for (let i=0;i<b.mask.length;i++) {
+    if(!b.mask[i])continue;
+    const [x,y]=g.world(i), [cx,cy]=g.point(i);
+    const dx=g.dx/2+.33,dy=g.dy/2+.33;
+    const quad=[...g.project(x-dx,y-dy),...g.project(x+dx,y-dy),...g.project(x+dx,y+dy),...g.project(x-dx,y+dy)];
+    const seen=run.seen.has(i), visited=run.visited.has(i);
+    const light=(i%b.w+Math.floor(i/b.w))%2;
+    poly(c,quad,visited?'#fff9da':seen?lit:terrain);
+    if(light)poly(c,quad,'#3625490a');
+    for(let k=0;k<10;k++){
+      const [u,v]=g.project(x+(rand()*2-1)*dx,y+(rand()*2-1)*dy);
+      line(c,[u-2.4,v,u+1.6,v-1.1],k%2?'#fffde54c':'#68473010',1.45);
+    }
+    if (!visited)circle(c,cx,cy,1.87,seen?'#bf7d465e':p.trim+'4a');
+    if(b.ice.has(i)) {
+      poly(c,quad,'#67d4ffe5');
+      const vert=b.links[i]===10;
+      for(const k of [-7,1]) {
+        line(c,vert?[cx-4,cy+k,cx,cy+k+4,cx+4,cy+k]:[cx+k,cy-4,cx+k+4,cy,cx+k,cy+4],'white',2);
       }
-    } else {
-      if ((i % run.board.w + Math.floor(i / run.board.w)) % 2) box(c, x0, y0, dx, dy, 0, '#372f7911');
-      line(c, [cx-2,cy-2,cx+2,cy+2], p.trim + '45', 1.6);
-      line(c, [cx-2,cy+2,cx+2,cy-2], p.trim + '45', 1.6);
     }
-    if (run.board.ice.has(i)) {
-      box(c, x0, y0, dx, dy, 2, '#6cdef5a2');
-      line(c, [cx-9,cy-4,cx-4,cy,cx-9,cy+4], '#ffffffe5', 2);
-      line(c, [cx-2,cy-4,cx+3,cy,cx-2,cy+4], '#ffffffe5', 2);
-    }
-    stitch(c, x0 + 1, y0 + 1, dx - 2, dy - 2, 3, '#63303b22', 1);
+    c.setLineDash([3.4,4]);
+    poly(c,quad,null,'#60324823',1.15);
+    c.setLineDash([]);
   }
-  c.save();
-  c.beginPath();
-  c.rect(x, y, width, height);
-  c.clip();
-  for (let u = -height; u < width; u += 5) {
-    line(c, [x + u, y, x + u + height, y + height], '#fffcea25', 1.5);
-    line(c, [x + u, y + height, x + u + height, y], '#69353508', 1);
-  }
-  c.restore();
 }

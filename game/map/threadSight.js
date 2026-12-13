@@ -32,17 +32,20 @@ export function showBypass(c,ui,t) {
   circle(c,jx,jy,7,blue,ink,2);
   const [px,py]=g.point(r.cell);
   const [tx,ty]=g.point(take[1]);
-  // Place the walk price in free space around the bypass, away from Pip.
+  const avoid=[...r.board.stars,...r.board.spools,...r.board.thorns].map(g.point);
+  if(r.trap)avoid.push(g.point(r.trap.cell));
+  if(r.lastMistake!=null)avoid.push(g.point(r.lastMistake));
+  // The whole label needs space, including its ribbon ends.
   let best=null;
   for (const cell of walk.slice(1,-1)) {
     const [x,y]=g.point(cell);
     for (const sign of [-1,1]) {
       const u=x+sign*85;
       if (u<115 || u>1160 || (u>1030 && y<231)) continue;
-      if (Math.abs(u-tx)<264 && Math.abs(y-ty)<96) continue;
+      if (Math.abs(u-tx)<324 && Math.abs(y-ty)<85) continue;
       if (Math.abs(u-px)<130 && Math.abs(y-py)<96) continue;
       const tile=g.hit(u,y);
-      if (r.board.stars.has(tile) || r.board.spools.has(tile) || r.trap?.cell===tile) continue;
+      if(avoid.some(([a,b])=>Math.abs(u-a)<91&&Math.abs(y-b)<41))continue;
       const score=(walk.includes(tile)?-400:0)+(r.cord.includes(tile)?-250:0)+Math.abs(px-u)*.48-Math.abs(py-y)*.5;
       if(!best || best.score<score) best={x,y,u,score};
     }

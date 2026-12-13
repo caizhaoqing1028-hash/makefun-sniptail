@@ -51,7 +51,7 @@ export function bursts(c, ui, now) {
         else glint(c,0,0,7,'#fff');
       });
     }
-    const msg = { dead:'WRONG TURN  −2', thorn:'OUCH  −' + e.amount + ' YARN', reel:'REEL!',
+    const msg = { dead:e.amount===4?'CLIFF END  −4':'WRONG TURN  −2', thorn:'OUCH  −' + e.amount + ' YARN', reel:'REEL!',
       unlock:'GATE OPEN!', locked:'LOCKED  ·  GET STAR '+e.next, order:'GET STAR '+e.next+' FIRST',
       star:'STAR  +1,200', spool:'+'+e.amount+' YARN', snip:'SNIP!', leap:'LEAP!' }[e.kind];
     const reel=e.kind==='reel';
@@ -61,7 +61,7 @@ export function bursts(c, ui, now) {
       stamp(c,bx,by,.82+.18*Math.min(1,a*8),-.04,() => {
         box(c,-218,-59,436,118,19,'#332443','#fff7bc',4);
         const net = e.saved>0 ? '−'+e.saved+(e.saved===1?' STEP':' STEPS') : e.saved<0?'DETOUR':'EVEN';
-        const caption=reel ? e.cost+' TILES IN 1 STEP' : msg+'  '+net;
+        const caption=reel ? e.cost+' TILES IN 1 STEP' : (e.gap?'GAP LEAP!':msg)+'  '+net;
         print(c,caption,0,-17,44,reel?'#7df6ff':'#fff779','center',408);
         const detail=reel?'REEL BACK  /  −'+e.cost+' YARN':e.cost+' YARN SPENT   /   '+e.left+' LEFT';
         print(c,detail,0,29,23,'#fff6d6');

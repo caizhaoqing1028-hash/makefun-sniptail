@@ -6,8 +6,8 @@ import { sampleBoard, swatch } from './quiltSwatches.js';
 import { control, over, formatted } from '../hud/drawButtons.js';
 import { palette } from '../art/dyedWool.js';
 import { print, ink, box, paper, stitch, gold, puff, line, gradient } from '../art/paint.js';
-import { star, button } from '../art/embroidery.js';
-import { hare } from '../art/pipTheHare.js';
+import { star } from '../art/embroidery.js';
+import { skyAtlas } from './skyAtlas.js';
 
 function patch(c, ui, x, q, focus) {
   const p = palette(q);
@@ -16,7 +16,7 @@ function patch(c, ui, x, q, focus) {
   const y = highlighted ? 116 : 121;
   puff(c,x,y,197,490,21,gradient(c,y,487,p.low,p.side,p.face),ink,p.deep);
   stitch(c,x+6,y+6,185,478,16,highlighted ? gold:'#fff4d9a0',1.6);
-  print(c,'QUILT 0'+(q+1),x+98,144,14,p.light,'center',143);
+  print(c,'ISLAND 0'+(q+1),x+98,144,14,p.light,'center',143);
   print(c,quilts[q][0],x+98,170,23,paper,'center',174);
   swatch(c,x,id,p);
   print(c,changes[q][0],x+98,331,25,paper,'center',176,ink,3);
@@ -41,7 +41,8 @@ function patch(c, ui, x, q, focus) {
   }
 }
 
-export function pickQuilt(c,ui) {
+export function pickQuilt(c,ui,now) {
+  if(ui.overview)return skyAtlas(c,ui,now/1000);
   box(c,0,0,1280,720,0,gradient(c,0,720,'#382041','#633154','#402644'));
   for(let k=-720;k<1280;k+=32) {
     line(c,[k,0,k+720,720],'#fff6a60b',13);
@@ -49,10 +50,9 @@ export function pickQuilt(c,ui) {
   }
   puff(c,19,15,1242,90,22,paper,ink,'#b57559');
   stitch(c,27,22,1226,75,15,'#c79673');
-  hare(c,73,68,.99,0,0);
-  print(c,'96 MAZES',282,58,54,'#f44635','center',332,ink,5);
-  print(c,'6 QUILTS',609,58,54,gold,'center',288,ink,5);
-  button(c,457,58,7,'#f2b046','#a34421');
+  control(c,ui,'worlds',37,29,169,56,'#91e8f1','‹  Islands',ink,23);
+  print(c,'96 MAZES',370,58,48,'#f44635','center',302,ink,5);
+  print(c,'6 ISLANDS',642,58,45,gold,'center',220,ink,5);
   const mode=control(c,ui,'challenge',769,29,224,56,ui.challenge?gold:'#a4eebb','');
   print(c,ui.challenge?'STAR STITCH':'CLASSIC',881,mode+18,21);
   print(c,ui.challenge?'Tab for Classic':'Tab for Star Stitch',881,mode+41,15,'#64323d');
@@ -67,7 +67,7 @@ export function pickQuilt(c,ui) {
   const data=best(stitchId(focus,ui.challenge));
   const tag=ui.challenge?'STAR STITCH':b.sprint?'SPRINT':'MAZE';
   const room=ui.challenge?'MAX '+b.tour.length+' STEPS':'PAR '+b.par+'   /   '+b.limit+' STEPS';
-  print(c,tag+' '+(focus+1)+'   /   '+b.w+' × '+b.h+'   /   '+room,24,643,21,paper,'left',615);
+  print(c,tag+' '+(focus+1)+'   /   '+b.area+' TILES   /   '+room,24,643,21,paper,'left',615);
   print(c,data?'PB  '+formatted(data.score)+' PTS   /   '+data.stars+' STARS':'Arrows to select    ·    Enter to play',1255,643,19,paper,'right',420);
   let cleared=0, total=0, stars=0;
   for(let n=0;n<96;n++) {
@@ -76,6 +76,6 @@ export function pickQuilt(c,ui) {
   }
   box(c,0,669,1280,51,0,ink);
   print(c,cleared+' / 96 cleared    ·    '+total+' / 288 medals    ·    '+stars+' / 288 stars',24,693,18,gold,'left',592);
-  const rules=ui.challenge?'STITCH  1 → 2 → 3  TO OPEN THE EXIT   /   NO SPARE STEPS':'BARS = MAZE SIZE    /    24 FAST MAZES HAVE TIGHTER LIMITS';
+  const rules=ui.challenge?'STITCH  1 → 2 → 3  TO OPEN THE EXIT   /   NO SPARE STEPS':'BARS = GRID SIZE    /    24 FAST MAZES HAVE TIGHTER LIMITS';
   print(c,rules,1254,693,17,paper,'right',632);
 }

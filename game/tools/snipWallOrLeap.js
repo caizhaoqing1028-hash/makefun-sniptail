@@ -1,5 +1,5 @@
 import { across, distances, openSeam, edgeId, slideDirection } from '../maze/walkableRoutes.js';
-import { blindEnd } from '../depth/wrongTurnCost.js';
+import { blindEnd,mistakeCost } from '../depth/wrongTurnCost.js';
 import { snipTail } from '../tail/growOrSpendYarn.js';
 
 export function compareCuts(run) {
@@ -8,7 +8,11 @@ export function compareCuts(run) {
   const cuts = [];
   for (let d = 0; d < 4; d++) {
     const near = across(b, from, d);
-    if (near === -1) continue;
+    if (near === -1) {
+      const bank=b.world>=4 ? across(b,from,d,2) : -1;
+      if (bank>=0) cuts.push({type:'leap',target:bank,d,cost:7,rebate:3,gap:true});
+      continue;
+    }
     const blocked = !(b.links[from] & (1 << d));
     if (blocked) {
       const gold = b.gold.has(edgeId(from, near));
@@ -34,7 +38,7 @@ export function compareCuts(run) {
     const trap = c.type === 'leap' && blindEnd(run,landing);
     c.warning = trap ? 'DEAD END' : b.thorns.has(landing) ? 'THORNS' : '';
     const walkAfter = c.type==='snip' ? Math.min(run.dist[from]+1,run.dist[landing]) : run.dist[landing];
-    c.saved = run.dist[from] - walkAfter - steps - (trap ? 2 : 0);
+    c.saved = run.dist[from] - walkAfter - steps - (trap ? mistakeCost(b,landing) : 0);
     c.landing = landing;
     c.ready = run.thread.length >= c.cost;
     const star = b.stars.has(landing) && !run.collected.has(landing) && (!b.stitch || landing===run.goal);
@@ -51,7 +55,7 @@ export function cutRoute(run, c) {
     run.dist = distances(run.board, run.goal);
     run.doors.push([run.cell, c.target]);
   }
-  run.events.push({ kind: c.type, cell: c.target, from: run.cell, saved: c.saved, cost: lost.length });
+  run.events.push({ kind: c.type, cell: c.target, from: run.cell, saved: c.saved, cost: lost.length, gap:!!c.gap });
   run.cuts++;
   run.saved += c.saved;
   return true;

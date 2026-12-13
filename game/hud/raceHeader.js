@@ -17,6 +17,9 @@ function miniMap(c, ui) {
     const [u,v]=point(i);
     box(c,u-size/2,v-size/2,size,size,1,color);
   };
+  for(let cell=0;cell<run.board.mask.length;cell++) {
+    if(run.board.mask[cell]&&!run.seen.has(cell))center(cell,'#675675',pixel+.22);
+  }
   for (const cell of run.seen) {
     const color = run.visited.has(cell) ? paper : '#87dfbf';
     center(cell,color,pixel*.67);

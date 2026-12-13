@@ -5,7 +5,7 @@ export const changes = [
   ['THORNS', 'Lose up to 4 yarn'],
   ['GOLD SEAMS', '9 yarn per cut'],
   ['ICE LANES', 'Slide to the bend'],
-  ['DOUBLE LEAP', '2 walls for 7 yarn'],
+  ['STARLIGHT', 'Stars reveal more'],
   ['TIGHT LIMITS', 'Less room for error']
 ];
 

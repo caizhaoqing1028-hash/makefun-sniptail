@@ -1,5 +1,17 @@
 import { newRun, perform } from '../run/timedAndCountedRun.js';
 
+// The replay owns a separate run. Keep its visited tiles, seams and yarn,
+// but discard the recorded future and resume on the exact last input.
+export function practiceHere(ui,now) {
+  const r=ui.run;
+  r.elapsed=r.tape.at(-1)?.[0] ?? 0;
+  Object.assign(ui,{
+    screen:'play', practice:true, replay:null, replayDone:false, result:null,
+    clock:r.steps ? now-r.elapsed : null, baseStep:-1, effects:[], buttons:[],
+    moved:now-500, due:now+115, origin:null, still:null, toolHover:null
+  });
+}
+
 function seek(ui,index,now,advance) {
   if (index<0 || index>ui.replay.length) return;
   const copy=newRun(ui.run.board.id);

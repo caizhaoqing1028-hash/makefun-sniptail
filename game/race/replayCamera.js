@@ -24,7 +24,7 @@ export function followRunner(c, ui, now, draw) {
     stamp(c,bx,by,1,-.04,()=>{
       box(c,-238,-80,476,160,24,ink,paper,5);
       stitch(c,-229,-70,458,140,17,'#f6de9c',2);
-      const action=reel?'REEL BACK':event.kind==='snip'?'SEAM OPEN':'WALL LEAP';
+      const action=reel?'REEL BACK':event.kind==='snip'?'SEAM OPEN':event.gap?'GAP LEAP':'WALL LEAP';
       print(c,action,0,-34,47,reel?'#67eafe':gold,'center',418);
       const label=reel?event.cost+' TILES IN 1 STEP':event.saved>0?'SAVE '+event.saved+' STEPS':'TAKE A DETOUR';
       print(c,label,0,10,30,paper,'center',414);
@@ -41,18 +41,25 @@ export function replayDeck(c,ui) {
   box(c,3,4,1274,712,20,null,'#68eafd',7);
   stitch(c,13,14,1254,692,14,'#aaeaff',1.4);
   circle(c,54,52,13,'#ff4e54',paper,3);
-  print(c,'INPUT REPLAY',83,50,44,'#fffcd1','left',362);
+  print(c,'INPUT REPLAY',83,50,44,'#fffcd1','left',344);
   const label=run.board.stitch?'STAR STITCH ':'MAZE ';
-  print(c,run.board.name.toUpperCase()+'    /    '+label+(run.board.index+1),632,37,18,'#acdbfa','center',345);
-  print(c,clock(run.elapsed)+'   /   '+clock(original.run.elapsed),632,65,25,paper);
+  print(c,label+(run.board.index+1),536,37,17,'#acdbfa','center',184);
+  print(c,clock(run.elapsed)+' / '+clock(original.run.elapsed),536,65,19,paper,'center',190);
+  control(c,ui,'practice',644,28,189,46,'#baf880','Practice here  B',ink,18);
   control(c,ui,'rate',847,28,99,46,gold,'×'+ui.rate+'  E');
   control(c,ui,'toggle',955,28,142,46,'#94ebfa',ui.frozen?'Play   P':'Pause   P');
   control(c,ui,'stop',1108,28,132,46,paper,'Exit   Esc');
   box(c,33,615,1214,10,5,'#675579');
   box(c,33,615,1214*n/replay.length,10,5,'#7df5f4');
+  for (const fault of original.run.faults) {
+    const pos=33+1214*fault.move/replay.length;
+    circle(c,pos,620,10,'#e6384c',paper,2);
+    print(c,'!',pos,621,15,paper);
+    ui.buttons.push({key:'seek-'+(fault.move-1),x:pos-8,y:607,w:16,h:26});
+  }
   for (const [k,row] of replay.entries()) {
     const pos=33+1214*(k+1)/replay.length;
-    if (row[1]>=4) {
+    if (row[1]>=4 && !original.run.faults.some(f=>f.move===k+1)) {
       circle(c,pos,620,9,row[1]===12?'#67eafe':gold,ink,2);
       ui.buttons.push({key:'seek-'+(k+1),x:pos-9,y:607,w:18,h:25});
     }
@@ -63,7 +70,10 @@ export function replayDeck(c,ui) {
   }
   print(c,n+' / '+replay.length+' MOVES',42,653,25,paper,'left',234);
   const markers=replay.some(entry=>entry[1]>=4);
-  print(c,markers?'TAB   /   NEXT TOOL':original.result?'VERIFIED FINISH':'RECORDED RUN',42,682,17,'#8ef8cc','left',227);
+  const next=original.run.faults.find(f=>f.move===n+1);
+  const tip=next ? 'NEXT   /   −'+next.cost+(next.kind==='dead'?' STEPS':' YARN') :
+    markers?'TAB   /   NEXT TOOL':original.result?'VERIFIED FINISH':'RECORDED RUN';
+  print(c,tip,42,682,17,next?'#ffb398':'#8ef8cc','left',227);
   if (markers) ui.buttons.push({key:'cycle',x:33,y:670,w:232,h:26});
   control(c,ui,'previous',289,646,85,42,paper,'‹ Step');
   control(c,ui,'forward',386,646,85,42,paper,'Step ›');

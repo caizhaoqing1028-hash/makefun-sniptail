@@ -14,7 +14,7 @@ export function newRun(id) {
   const run = {
     board, cell: board.start, facing: 0, dist: board.walk,
     visited: new Set([board.start]), seen: new Set(), thread: [],
-    trail: [board.start], doors: [], tape: [], events: [], mistakes: new Map(),
+    trail: [board.start], doors: [], tape: [], events: [], mistakes: new Map(), faults:[],
     branch: [], reels: new Map(), cord:[board.start],
     steps: 0, penalty: 0, errors: 0, torn: 0, stars: 0, cuts: 0, spent: 0, saved: 0,
     elapsed: 0, state: 'playing'
@@ -28,10 +28,13 @@ export function newRun(id) {
 
 export const left = run => run.board.limit - run.steps - run.penalty;
 
+export function carried(run) {
+  return run.stars*1200+run.thread.length*value+(run.visited.size-1)*10;
+}
+
 export function points(run) {
   const timeBonus = Math.max(0, 2000 - Math.floor(run.elapsed / 50));
-  return timeBonus + run.stars * 1200 + run.thread.length * value
-    + Math.max(0, left(run)) * 120 + run.visited.size * 10;
+  return carried(run)+10+timeBonus+Math.max(0,left(run))*120;
 }
 
 export function medals(run) {

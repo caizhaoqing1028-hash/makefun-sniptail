@@ -1,4 +1,5 @@
 import { across, openSeam, distances, exits } from './walkableRoutes.js';
+import { cutIsland } from './islandShapes.js';
 
 export function stream(seed) {
   let s = seed | 0;
@@ -16,7 +17,7 @@ function carve(b, random) {
   b.links = new Uint8Array(w * h);
   const pool = [start];
   let incoming = 0;
-  const branch = [0.17, 0.58, 0.22, 0.28, 0.1, 0.07][world];
+  const branch = [.19, .27, .15, .11, .09, .07][world];
   while (pool.length) {
     const k = random() < branch ? Math.floor(pool.length * random()) : pool.length - 1;
     const at = pool[k];
@@ -47,13 +48,14 @@ export function growMaze(b, random) {
   const { w, h, stage } = b;
   b.start = (h - 1) * w;
   b.exit = w - 1;
+  cutIsland(b);
   const desired = w + h - 2 + Math.floor((stage + 4) * w / 18);
   let longest = -1;
-  for (let attempt = 0; attempt < 24; attempt++) {
+  for (let attempt = 0; attempt < (b.daily?24:1); attempt++) {
     carve(b, random);
     const search = distances(b, b.exit);
     const length = search[b.start];
-    if (length < 0 || search.includes(-1)) throw Error('Disconnected quilt');
+    if (length<0 || search.some((d,i)=>d<0 && b.mask[i])) throw Error('Disconnected quilt '+b.id);
     if (length > longest) {
       b.original = b.links;
       b.walk = search;
@@ -67,6 +69,6 @@ export function growMaze(b, random) {
   }
   b.links = b.original.slice();
   b.par = b.walk[b.start];
-  const slack = b.sprint ? 0.16 : 0.73 - b.world * 0.085 - b.stage * 0.009;
+  const slack=(.8-.66*b.index/95)*(b.sprint?.58:1);
   b.limit = b.par + Math.max(5, Math.ceil(b.par * slack));
 }

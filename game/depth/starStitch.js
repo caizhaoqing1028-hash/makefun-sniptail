@@ -43,7 +43,7 @@ export function takeStar(run) {
   }
   run.collected.add(cell);
   run.stars++;
-  run.events.push({kind:'star',cell});
+  run.events.push({kind:'star',cell,slot:run.stars-1});
   if (!b.stitch) return;
   run.goal=b.order[run.stars] ?? b.exit;
   run.dist=distances(b,run.goal);

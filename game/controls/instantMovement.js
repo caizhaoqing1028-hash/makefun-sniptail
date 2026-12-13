@@ -6,8 +6,8 @@ const directions = {
 };
 const keys = {
   KeyP:'pause', KeyR:'retry', KeyL:'atlas', KeyH:'guide', KeyM:'sound',
-  KeyV:'watch', KeyE:'leap', KeyF:'reel', KeyC:'compare', Space:'snip', Tab:'cycle',
-  Escape:'escape', Enter:'enter', F1:'guide'
+  KeyV:'watch', KeyE:'leap', KeyF:'reel', KeyC:'compare', KeyB:'practice', Space:'snip', Tab:'cycle',
+  Escape:'escape', Enter:'enter', F1:'guide', KeyQ:'view', KeyG:'grid'
 };
 
 export function wireKeys(ui, command, wake) {
@@ -23,7 +23,10 @@ export function wireKeys(ui, command, wake) {
     if (d == null) return command(keys[e.code]);
     if (ui.screen === 'atlas') {
       ui.pointer = null;
-      ui.atlasIndex = arrowPick(ui.atlasIndex,d);
+      if (ui.overview) {
+        const current=Math.floor(ui.atlasIndex/16);
+        ui.atlasIndex=16*((current+[1,3,5,3][d])%6);
+      } else ui.atlasIndex = arrowPick(ui.atlasIndex,d);
       return;
     }
     if (ui.screen !== 'play') return;

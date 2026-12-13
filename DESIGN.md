@@ -34,4 +34,10 @@ Reel gives the tail a third use. The farther you carry it beyond a fork, the mor
 
 In Star Stitch the gate needs three stars in sequence, with exactly the walking tour as a budget. The target and all route comparisons change after each pickup. The same 96 layouts support both modes. Each has its own local records.
 
-The current four captures show the live comparison, a close replay of a six-tile reel, the atlas and an ordered three-star finish. The first release also showed a live leap in the second slot.
+## Sky islands
+
+The playable grid cuts the coastline. The movement rules, shadows, map, camera picking and finish race all use that same grid. The ground mesh extends below the walls to form cliffs. Shrubs, crystals and waterfalls stay on the rim. The default camera looks down at 58 degrees. Q lowers it to 37 degrees. Pip, the tools and the warnings stay upright at either angle.
+
+The seed selection keeps the shortest walk nondecreasing across 96 mazes. An empty cliff end consumes four steps, twice the inland cost. The last two islands allow a leap across a single missing tile. In Velvet Dusk the stars light the terrain, and collecting one extends the survey radius. No tool is required for a solution on foot.
+
+An input replay can become an unscored practice run. Reviewing a failure starts just before the last fault when possible. At a win the finish card can compare two runners at one move per beat, replaying the player's real bends against a walk on the uncut island.

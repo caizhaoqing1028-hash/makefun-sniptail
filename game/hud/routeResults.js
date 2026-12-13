@@ -1,5 +1,7 @@
-import { box, stitch, print, stamp, line, ink, paper, gold, gradient, poly } from '../art/paint.js';
+import { box, stitch, print, stamp, circle, ink, paper, gold, gradient, poly } from '../art/paint.js';
 import { star, glint } from '../art/embroidery.js';
+import { hare } from '../art/pipTheHare.js';
+import { finishMap } from './finishMap.js';
 import { control, clock, formatted } from './drawButtons.js';
 import { points, medals } from '../run/timedAndCountedRun.js';
 import { exploredPercent } from '../map/fillAsYouExplore.js';
@@ -15,8 +17,8 @@ function toolSummary(run) {
   return tags.join(' + ') || 'on foot';
 }
 
-function championsRibbon(c, count, t) {
-  stamp(c,389,295,1,0,() => {
+function championsRibbon(c, count, t, age) {
+  stamp(c,344,295,.96,0,() => {
     const rays = c.createRadialGradient(0,0,25,0,0,142);
     rays.addColorStop(0,'#ffa42577');
     rays.addColorStop(1,'#ffffab00');
@@ -34,7 +36,9 @@ function championsRibbon(c, count, t) {
     stitch(c,-137,-3,274,29,5,'#ffb96e',2);
     for (let n=0; n<3; n++) {
       const x=(n-1)*94, y=(n===1?-7:9);
-      stamp(c,x,y,1+.035*Math.sin(t*3+n),.19*(n-1),() => {
+      const beat=Math.min(1,Math.max(0,(age-n*.105)*3.4));
+      const pop=n<count ? .68+.32*beat+.34*Math.sin(beat*Math.PI) : 1;
+      stamp(c,x,y,pop+.035*Math.sin(t*3+n),.19*(n-1),() => {
         const r=n===1?54:43;
         star(c,0,4,r,n<count?'#e68127':'#664e6b',ink);
         star(c,0,-2,r-6,n<count?gold:'#82618c',n<count?'#fff497':'#a2819f');
@@ -48,32 +52,25 @@ function championsRibbon(c, count, t) {
   });
 }
 
-function routeCard(c, r) {
-  const { w,h,links,exit } = r.board;
-  const dx = 432/w, dy = 179/h;
-  const center = i => [665 + dx*(i%w+.5), 286 + dy*(Math.floor(i/w)+.5)];
-  box(c,650,273,462,206,14,'#fff2c7',ink,3);
-  for (let i=0; i<links.length; i++) {
-    const [cx,cy] = center(i);
-    if (!r.seen.has(i)) box(c,cx-dx/2,cy-dy/2,dx,dy,0,'#b9d7db');
-    if (!(links[i]&1)) line(c,[cx+dx/2,cy-dy/2,cx+dx/2,cy+dy/2],'#347a73',2.8);
-    if (!(links[i]&2)) line(c,[cx-dx/2,cy+dy/2,cx+dx/2,cy+dy/2],'#347a73',2.8);
+function victory(c,t,last) {
+  const hop=.5+.5*Math.sin(t*4);
+  hare(c,210,173,1.38,t,0,hop*.52);
+  if (last) stamp(c,214,142-hop*8,1,-.1,()=>{
+    poly(c,[-20,5,-25,-16,-12,-6,0,-25,12,-6,25,-16,20,5],gold,ink,3.6);
+    box(c,-20,1,40,7,3,'#e67c24',ink,2.6);
+    for (const x of [-24,0,24]) circle(c,x,x===0?-24:-16,4,gold,ink,1.7);
+    circle(c,0,-6,4,'#fe5b52',ink,1.5);
+    glint(c,24,-17,8+hop*4,paper);
+  });
+  for (const sign of [-1,1]) for(let k=0;k<7;k++) {
+    const phase=(t*.24+k*.382)%1;
+    const x=640+sign*(522+56*Math.sin(k*4+phase*6));
+    const y=115+482*phase;
+    stamp(c,x,y,.85*Math.sin(phase*Math.PI),k*2+t*3,()=>{
+      if (k%2) glint(c,0,0,13,gold);
+      else box(c,-5,-9,10,18,3,k%3?'#63edcd':'#ff8671',ink,1.6);
+    });
   }
-  box(c,665,286,432,179,1,null,'#347a73',3);
-  for (let k=0; k<r.steps; k++) {
-    const pulled=r.reels.get(k);
-    if (pulled) {
-      const points=pulled.flatMap(center);
-      line(c,points,ink,7);
-      line(c,points,'#59e6ff',4);
-      continue;
-    }
-    const tool = r.tape[k][1] >= 4;
-    const xy = [...center(r.trail[k]), ...center(r.trail[k+1])];
-    line(c,xy,tool ? '#481945':'#fb4d31',tool ? 8:4);
-    if (tool) line(c,xy,gold,4.5);
-  }
-  star(c,...center(exit),12,gold,ink);
 }
 
 export function results(c, ui, t) {
@@ -81,28 +78,33 @@ export function results(c, ui, t) {
   const title = !win ? 'OUT OF STEPS' : last ? 'CROWN CLAIMED!' : r.board.stitch?'STARS STITCHED!':'MAZE CLEARED!';
   box(c,127,98,1026,502,36,gradient(c,96,510,win?'#71419a':'#922643',ink),ink,5);
   stitch(c,138,109,1004,480,27,'#ffebb98f',2.3);
-  print(c,title,640,160,68,win?gold:'#ffb792','center',928,ink,7);
+  if (win) victory(c,t,last);
+  if (win) print(c,title,640,164,70,'#ae4d33','center',726,ink,9);
+  print(c,title,640,158,70,win?gold:'#ffb792','center',726,ink,6);
   if (!win) {
     const remaining = r.dist[r.cell];
     print(c,goalName(r)+' was ' + remaining + (remaining === 1 ? ' step away.' : ' walking steps away.'),640,244,32,paper);
-    print(c,'Look for fresh cloth. At 6 yarn, snip through a wall.',640,302,23,paper);
+    const fault=r.faults.at(-1);
+    const tip=fault ? 'Move '+fault.move+(fault.kind==='dead'?' hit a dead end.':' hit thorns.')+' Review it, then press B to practice.' :
+      'Press V to review. Press B in the replay to try a different route.';
+    print(c,tip,640,302,23,paper,'center',919);
     print(c,r.steps+' steps  +  '+r.penalty+' wrong-turn cost  /  '+ r.board.limit +' allowed',640,367,24,gold);
-    control(c,ui,'retry',342,450,280,64,gold,'Try again   R',ink,25);
-    control(c,ui,'atlas',655,450,280,64,paper,'Quilt atlas   L',ink,25);
+    if (ui.practice) print(c,'PRACTICE   /   NO RECORDS',640,409,18,paper);
+    control(c,ui,'retry',219,450,260,64,gold,'Try again   R',ink,24);
+    control(c,ui,'watch',493,450,294,64,'#92e1f4','Review run   V',ink,24);
+    control(c,ui,'atlas',801,450,260,64,paper,'Sky atlas   L',ink,24);
     return;
   }
-  const msg = ui.replayDone ? 'REPLAY COMPLETE' : ui.result?.pb ? 'NEW PERSONAL BEST' : 'FINISH SCORE';
+  const msg = ui.practice ? 'PRACTICE  ·  NOT SAVED' : ui.replayDone ? 'REPLAY COMPLETE' : ui.result?.pb ? 'NEW PERSONAL BEST' : 'FINISH SCORE';
   const faults = r.errors + (r.errors === 1 ? ' ERROR' : ' ERRORS');
-  const area=(r.board.stitch?'STAR STITCH  ·  ':'')+r.board.name.toUpperCase();
-  print(c,area+'   /   '+clock(r.elapsed)+'   /   '+r.steps+' STEPS   /   '+faults+'   /   MAP '+exploredPercent(r)+'%',640,218,21,paper,'center',955);
-  championsRibbon(c,medals(r),t);
-  print(c,msg,390,371,21,'#ffdb78');
-  print(c,formatted(points(r)),390,419,57,paper,'center',334,ink,5);
-  print(c,r.stars+' / 3 stars   ·   '+ r.thread.length+' yarn kept   ·   '+toolSummary(r),390,464,19,paper,'center',437);
-  routeCard(c,r);
-  const againstPar = r.board.par-r.steps;
-  const margin = againstPar>0 ? againstPar+' UNDER PAR' : againstPar<0 ? -againstPar+' OVER PAR':'ON PAR';
-  print(c,'YOUR ROUTE   /   '+r.steps+' STEPS   /   '+margin,878,254,18,'#ffdf81');
+  const mode=r.board.daily?'DAILY':(r.board.stitch?'STAR STITCH ':'MAZE ')+(r.board.index+1);
+  const area=mode+'  ·  '+r.board.name.toUpperCase();
+  print(c,area+'   /   '+clock(r.elapsed)+'   /   '+faults+'   /   MAP '+exploredPercent(r)+'%',640,214,21,paper,'center',867);
+  championsRibbon(c,medals(r),t,t-ui.until/1000);
+  print(c,msg,344,369,21,'#ffdb78');
+  print(c,formatted(points(r)),344,419,58,paper,'center',334,ink,5);
+  print(c,r.stars+' / 3 stars   ·   '+ r.thread.length+' yarn kept   ·   '+toolSummary(r),344,464,19,paper,'center',385);
+  finishMap(c,ui,t);
   control(c,ui,'retry',177,508,170,54,paper,'Retry   R');
   control(c,ui,'watch',359,508,235,54,'#92e1f4','Input replay   V');
   const seriesEnd = last || r.board.daily;

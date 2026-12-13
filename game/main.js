@@ -3,7 +3,8 @@ import { gateCelebration } from './feel/finishAtTheGate.js';
 import { stitchId } from './depth/starStitch.js';
 import { reelOffer } from './tools/reelBackToFork.js';
 import { bypass } from './map/compareShortcuts.js';
-import { playTape, replayAction } from './race/inputReplay.js';
+import { playTape, replayAction, practiceHere } from './race/inputReplay.js';
+import { finishRace } from './race/raceTheWalk.js';
 import { rivalRun } from './race/personalGhost.js';
 import { wireKeys } from './controls/instantMovement.js';
 import { best, finish } from './atlas/localBest.js';
@@ -11,6 +12,7 @@ import { wirePointer } from './controls/pointToWalk.js';
 import { followRunner, replayDeck } from './race/replayCamera.js';
 import { dateKey } from './atlas/sixQuilts.js';
 import { field } from './art/playfield.js';
+import { collectedLight } from './art/lanternStars.js';
 import { chosen, hem } from './hud/cutOrKeep.js';
 import { header } from './hud/raceHeader.js';
 import { overlays } from './hud/overlays.js';
@@ -34,11 +36,12 @@ function start(id) {
   const run = newRun(id);
   clearInput();
   Object.assign(ui, {
-    run, geo:geometry(run.board), screen:'play', ghost:rivalRun(id,best(id)),
+    run, geo:geometry(run.board,ui.scenic), screen:'play', ghost:rivalRun(id,best(id)),
     focus:0, aimed:false, toolHover:null, effects:[], buttons:[], baseStep:-1,
     origin:null, moved:-500, bump:-500, duration:98, due:0,
     clock:null, still:null, lastBlock:null, result:null, replay:null, replayDone:false,
-    atlasIndex:run.board.index, challenge:run.board.stitch, returnTo:'play'
+    atlasIndex:run.board.index, challenge:run.board.stitch, returnTo:'play',
+    race:null, raceAt:null, practice:false
   });
 }
 
@@ -91,7 +94,8 @@ function advance(action, now, tapeTime) {
   emit(ui,now);
   if (r.state !== 'playing') {
     if (ui.replay) ui.replayDone = true;
-    else ui.result = finish(r);
+    else if (!ui.practice) ui.result = finish(r);
+    if (r.state==='won') ui.race=finishRace(r);
     clearInput();
     gateCelebration(ui,now);
   }
@@ -127,6 +131,11 @@ function command(key) {
     return;
   }
   if (screen === 'replay') {
+    if (key==='practice') {
+      clearInput();
+      practiceHere(ui,now);
+      return;
+    }
     if (key === 'stop' || key === 'escape') {
       const stored = ui.original;
       start(stored.run.board.id);
@@ -141,12 +150,18 @@ function command(key) {
       screen === 'result' ? 'result' : ui.returnTo;
     return switchTo(dest,now);
   }
-  if (key === 'guide' || key === 'atlas') {
+  if(screen==='atlas' && (key==='grid' || key==='worlds')) {
+    ui.overview=key==='worlds';
+    ui.buttons=[];
+    return;
+  }
+  if (key === 'guide' || key === 'atlas' || key==='grid') {
     if (screen === 'guide' || screen === 'atlas') return switchTo(ui.returnTo,now);
     ui.returnTo = screen;
     ui.atlasIndex = r.board.index;
     ui.challenge=r.board.stitch;
-    return switchTo(key,now);
+    ui.overview=key==='atlas';
+    return switchTo(key==='grid'?'atlas':key,now);
   }
   if (key === 'daily') return start(dateKey());
   if (screen === 'atlas') {
@@ -155,25 +170,53 @@ function command(key) {
       ui.audio.play('click');
       return;
     }
+    if (ui.overview && (key==='enter'||key.startsWith('island'))) {
+      const world=key==='enter'?Math.floor(ui.atlasIndex/16):Number(key.slice(6));
+      const first=world*16;
+      const next=Array.from({length:16},(_,i)=>first+i).find(i=>!best(stitchId(i,ui.challenge)));
+      ui.atlasIndex=r.board.world===world && r.state==='playing' && !r.board.daily ?
+        r.board.index : next??first;
+      ui.overview=false;
+      ui.buttons=[];
+      ui.audio.play('click');
+      return;
+    }
     if (key === 'enter') return start(stitchId(ui.atlasIndex,ui.challenge));
     if (key.startsWith('level')) return start(stitchId(Number(key.slice(5)),ui.challenge));
   }
   if (screen === 'result') {
+    if (key==='compare' && ui.race) {
+      ui.raceAt=ui.raceAt==null ? now : null;
+      ui.audio.play('click');
+      return;
+    }
     if (key === 'enter' || key === 'next') {
       if (r.state === 'lost') return start(r.board.id);
       if (r.board.daily || r.board.index === 95) return command('atlas');
       return start(stitchId(r.board.index+1,r.board.stitch));
     }
-    if (key === 'watch' && r.state==='won') {
-      if (!ui.replayDone) ui.original = { run:r, result:ui.result };
+    if (key === 'watch') {
+      if (!ui.replayDone) ui.original = { run:r, result:ui.result, race:ui.race, practice:ui.practice };
       start(r.board.id);
       ui.screen = 'replay';
+      ui.practice=ui.original.practice;
       ui.replay = r.tape;
       Object.assign(ui,{frameTime:now, cursor:0, frozen:false, rate:2});
+      const fault=r.faults.at(-1);
+      if (r.state==='lost' && fault) replayAction(ui,'seek-'+(fault.move-1),now,advance);
     }
     return;
   }
   if (screen !== 'play') return;
+  if (key==='view') {
+    ui.scenic=!ui.scenic;
+    ui.geo=geometry(r.board,ui.scenic);
+    ui.baseStep=-1;
+    ui.origin=null;
+    ui.preview=[];
+    ui.audio.play('click');
+    return;
+  }
   if (key === 'compare') {
     ui.compare=!ui.compare;
     ui.audio.play('click');
@@ -238,6 +281,7 @@ function frame(now) {
     field(c,ui,ui.still ?? now);
     header(c,ui);
     hem(c,ui);
+    collectedLight(c,ui,now);
     overlays(c,ui,now);
   }
   requestAnimationFrame(frame);

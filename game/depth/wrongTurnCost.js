@@ -1,4 +1,4 @@
-import { exits } from '../maze/walkableRoutes.js';
+import { across,exits } from '../maze/walkableRoutes.js';
 import { snipTail } from '../tail/growOrSpendYarn.js';
 
 export function blindEnd(run, i) {
@@ -7,18 +7,25 @@ export function blindEnd(run, i) {
     && exits(b, i).length === 1;
 }
 
+export function mistakeCost(board,cell) {
+  return [0,1,2,3].some(d=>across(board,cell,d)<0) ? 4 : 2;
+}
+
 export function chargeMistake(run) {
   const { board, cell } = run;
   if (board.thorns.has(cell)) {
     const loss = snipTail(run, 4);
     run.torn += loss.length;
     run.events.push({ kind: 'thorn', cell, amount: loss.length });
+    run.faults.push({move:run.steps,kind:'thorn',cost:loss.length});
     run.errors++;
   } else if (blindEnd(run, cell)) {
-    run.penalty += 2;
+    const loss=mistakeCost(board,cell);
+    run.penalty += loss;
     run.errors++;
-    run.mistakes.set(cell,{ from:run.trail.at(-2), cost:(run.mistakes.get(cell)?.cost || 0)+2 });
+    run.mistakes.set(cell,{ from:run.trail.at(-2), cost:(run.mistakes.get(cell)?.cost || 0)+loss });
     run.lastMistake = cell;
-    run.events.push({ kind: 'dead', cell, amount: 2 });
+    run.faults.push({move:run.steps,kind:'dead',cost:loss});
+    run.events.push({ kind: 'dead', cell, amount:loss });
   }
 }

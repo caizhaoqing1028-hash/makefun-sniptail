@@ -2,7 +2,8 @@ export function across(board, cell, direction, stride = 1) {
   const { w, h } = board;
   const x = cell % w + [1, 0, -1, 0][direction] * stride;
   const y = Math.floor(cell / w) + [0, 1, 0, -1][direction] * stride;
-  return x >= 0 && x < w && y >= 0 && y < h ? y * w + x : -1;
+  const next=y*w+x;
+  return x >= 0 && x < w && y >= 0 && y < h && board.mask[next] ? next : -1;
 }
 
 export function openSeam(board, cell, dir) {

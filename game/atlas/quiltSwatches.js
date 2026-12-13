@@ -41,10 +41,14 @@ function previewImage(board, p) {
   c.scale(2,2);
   c.lineCap=c.lineJoin='round';
   const dx=161/board.w, dy=86/board.h;
-  box(c,2,2,171,96,9,gradient(c,0,96,p.sun,p.cloud),p.deep,3);
+  box(c,2,2,171,96,9,gradient(c,0,96,'#6eb9ed','#f4fbfa'),p.deep,3);
   const path=new Path2D();
   for(let i=0;i<board.links.length;i++){
+    if(!board.mask[i])continue;
     const x=7+(i%board.w)*dx, y=7+Math.floor(i/board.w)*dy;
+    box(c,x,y,dx+.36,dy+.36,0,p.sun);
+    if(!board.mask[i-board.w]){path.moveTo(x,y);path.lineTo(x+dx,y)}
+    if(!(i%board.w)||!board.mask[i-1]){path.moveTo(x,y);path.lineTo(x,y+dy)}
     if (!(board.links[i]&1)) {
       path.moveTo(x+dx,y);
       path.lineTo(x+dx,y+dy);
@@ -55,7 +59,6 @@ function previewImage(board, p) {
     }
     if (board.stars.has(i)) star(c,x+dx/2,y+dy/2,4.7,gold,'#884d26');
   }
-  path.rect(7,7,161,86);
   c.lineWidth=2.7;
   c.strokeStyle=p.deep;
   c.stroke(path);
