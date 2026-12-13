@@ -11,6 +11,8 @@ function toolSummary(run) {
   const leaps = run.tape.filter(row => row[1] >= 8 && row[1] < 12).length;
   const snips = run.cuts - leaps;
   const tags = [];
+  const other=run.tape.filter(row=>row[1]>12).length;
+  if(other)tags.push(other+' thread moves');
   if (snips) tags.push(snips + (snips === 1 ? ' snip' : ' snips'));
   if (leaps) tags.push(leaps + (leaps === 1 ? ' leap' : ' leaps'));
   if (run.reels.size) tags.push(run.reels.size + (run.reels.size === 1 ? ' reel' : ' reels'));
@@ -74,8 +76,8 @@ function victory(c,t,last) {
 }
 
 export function results(c, ui, t) {
-  const r = ui.run, win = r.state==='won', last = !r.board.daily && r.board.index===95;
-  const title = !win ? 'OUT OF STEPS' : last ? 'CROWN CLAIMED!' : r.board.stitch?'STARS STITCHED!':'MAZE CLEARED!';
+  const r = ui.run, win = r.state==='won', last = !r.board.daily && r.board.index===179;
+  const title = !win ? 'OUT OF STEPS' : last ? 'OUT THROUGH THE GATE!' : r.board.stitch?'STARS STITCHED!':'MAZE CLEARED!';
   box(c,127,98,1026,502,36,gradient(c,96,510,win?'#71419a':'#922643',ink),ink,5);
   stitch(c,138,109,1004,480,27,'#ffebb98f',2.3);
   if (win) victory(c,t,last);
@@ -85,7 +87,7 @@ export function results(c, ui, t) {
     const remaining = r.dist[r.cell];
     print(c,goalName(r)+' was ' + remaining + (remaining === 1 ? ' step away.' : ' walking steps away.'),640,244,32,paper);
     const fault=r.faults.at(-1);
-    const tip=fault ? 'Move '+fault.move+(fault.kind==='dead'?' hit a dead end.':' hit thorns.')+' Review it, then press B to practice.' :
+    const tip=fault ? 'Move '+fault.move+(fault.kind==='dead'?' hit a dead end.':fault.kind==='snag'?' hit a snag.':' hit thorns.')+' Review it, then press B to practice.' :
       'Press V to review. Press B in the replay to try a different route.';
     print(c,tip,640,302,23,paper,'center',919);
     print(c,r.steps+' steps  +  '+r.penalty+' wrong-turn cost  /  '+ r.board.limit +' allowed',640,367,24,gold);

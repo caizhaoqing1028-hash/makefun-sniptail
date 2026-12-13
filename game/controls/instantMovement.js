@@ -7,7 +7,9 @@ const directions = {
 const keys = {
   KeyP:'pause', KeyR:'retry', KeyL:'atlas', KeyH:'guide', KeyM:'sound',
   KeyV:'watch', KeyE:'leap', KeyF:'reel', KeyC:'compare', KeyB:'practice', Space:'snip', Tab:'cycle',
-  Escape:'escape', Enter:'enter', F1:'guide', KeyQ:'view', KeyG:'grid'
+  Escape:'escape', Enter:'enter', F1:'guide', KeyQ:'view', KeyG:'grid',KeyN:'map',KeyT:'kit',
+  Digit1:'snip',Digit2:'leap',Digit3:'reel',Digit4:'yarn0',Digit5:'yarn1',Digit6:'yarn2',
+  Digit7:'yarn3',Digit8:'yarn4',Digit9:'yarn5',Digit0:'yarn6',Minus:'yarn7',Equal:'yarn8'
 };
 
 export function wireKeys(ui, command, wake) {
@@ -24,8 +26,8 @@ export function wireKeys(ui, command, wake) {
     if (ui.screen === 'atlas') {
       ui.pointer = null;
       if (ui.overview) {
-        const current=Math.floor(ui.atlasIndex/16);
-        ui.atlasIndex=16*((current+[1,3,5,3][d])%6);
+        const current=Math.floor(ui.atlasIndex/30);
+        ui.atlasIndex=30*((current+[1,3,5,3][d])%6);
       } else ui.atlasIndex = arrowPick(ui.atlasIndex,d);
       return;
     }

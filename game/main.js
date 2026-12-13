@@ -1,4 +1,5 @@
 import { newRun, perform, glide } from './run/timedAndCountedRun.js';
+import { quote } from './tools/yarnRoutes.js';
 import { gateCelebration } from './feel/finishAtTheGate.js';
 import { stitchId } from './depth/starStitch.js';
 import { reelOffer } from './tools/reelBackToFork.js';
@@ -155,8 +156,9 @@ function command(key) {
     ui.buttons=[];
     return;
   }
-  if (key === 'guide' || key === 'atlas' || key==='grid') {
-    if (screen === 'guide' || screen === 'atlas') return switchTo(ui.returnTo,now);
+  if((screen==='map'||screen==='kit') && (key==='enter'||key==='pause'))return switchTo(ui.returnTo,now);
+  if (key==='map' || key==='kit' || key === 'guide' || key === 'atlas' || key==='grid') {
+    if (['map','kit','guide','atlas'].includes(screen)) return switchTo(ui.returnTo,now);
     ui.returnTo = screen;
     ui.atlasIndex = r.board.index;
     ui.challenge=r.board.stitch;
@@ -171,9 +173,9 @@ function command(key) {
       return;
     }
     if (ui.overview && (key==='enter'||key.startsWith('island'))) {
-      const world=key==='enter'?Math.floor(ui.atlasIndex/16):Number(key.slice(6));
-      const first=world*16;
-      const next=Array.from({length:16},(_,i)=>first+i).find(i=>!best(stitchId(i,ui.challenge)));
+      const world=key==='enter'?Math.floor(ui.atlasIndex/30):Number(key.slice(6));
+      const first=world*30;
+      const next=Array.from({length:30},(_,i)=>first+i).find(i=>!best(stitchId(i,ui.challenge)));
       ui.atlasIndex=r.board.world===world && r.state==='playing' && !r.board.daily ?
         r.board.index : next??first;
       ui.overview=false;
@@ -192,7 +194,7 @@ function command(key) {
     }
     if (key === 'enter' || key === 'next') {
       if (r.state === 'lost') return start(r.board.id);
-      if (r.board.daily || r.board.index === 95) return command('atlas');
+      if (r.board.daily || r.board.index === 179) return command('atlas');
       return start(stitchId(r.board.index+1,r.board.stitch));
     }
     if (key === 'watch') {
@@ -208,6 +210,14 @@ function command(key) {
     return;
   }
   if (screen !== 'play') return;
+  if(key.startsWith('yarn')) {
+    const offer=quote(r,Number(key.slice(4)));
+    clearInput();
+    ui.toolHover=null;
+    if(offer.ready&&glide(r)<0)advance(offer.action,now);
+    else {ui.bump=now;ui.audio.play('bump')}
+    return;
+  }
   if (key==='view') {
     ui.scenic=!ui.scenic;
     ui.geo=geometry(r.board,ui.scenic);

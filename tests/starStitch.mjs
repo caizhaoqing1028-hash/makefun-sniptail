@@ -40,7 +40,7 @@ function improve(r) {
 }
 
 let perfect=0,locked=0,wrongOrder=0;
-for(let i=0;i<96;i++) {
+for(let i=0;i<180;i++) {
   const r=newRun(stitchId(i,true)), b=r.board;
   const mode=newRun(i);
   assert.deepEqual(b.links,mode.board.links);
@@ -77,4 +77,4 @@ for(let i=0;i<96;i++) {
   assert(improved,'Missing clean shortcut on Star Stitch '+(i+1));
   perfect++;
 }
-console.log({tours:96,perfect,locked,wrongOrder});
+console.log({tours:180,perfect,locked,wrongOrder});

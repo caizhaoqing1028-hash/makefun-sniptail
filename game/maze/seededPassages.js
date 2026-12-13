@@ -69,6 +69,6 @@ export function growMaze(b, random) {
   }
   b.links = b.original.slice();
   b.par = b.walk[b.start];
-  const slack=(.8-.66*b.index/95)*(b.sprint?.58:1);
+  const slack=(.8-.66*b.originalIndex/95)*(b.sprint?.58:1);
   b.limit = b.par + Math.max(5, Math.ceil(b.par * slack));
 }

@@ -1,5 +1,6 @@
 import { box, print, ink, paper, gold, stitch, circle, stamp } from '../art/paint.js';
 import { clock, control } from '../hud/drawButtons.js';
+import {routes} from '../tools/yarnRoutes.js';
 import { position } from '../feel/reelAlongYarn.js';
 
 export function followRunner(c, ui, now, draw) {
@@ -15,7 +16,7 @@ export function followRunner(c, ui, now, draw) {
   c.scale(z,z);
   draw(c,ui,now);
   c.restore();
-  const event=ui.effects.find(e=>e.kind==='reel'||e.kind==='leap'||e.kind==='snip');
+  const event=ui.effects.find(e=>e.kind==='tool'||e.kind==='reel'||e.kind==='leap'||e.kind==='snip');
   if (ui.frozen && event) {
     const reel=event.kind==='reel';
     const locY=y*z+dy;
@@ -24,7 +25,7 @@ export function followRunner(c, ui, now, draw) {
     stamp(c,bx,by,1,-.04,()=>{
       box(c,-238,-80,476,160,24,ink,paper,5);
       stitch(c,-229,-70,458,140,17,'#f6de9c',2);
-      const action=reel?'REEL BACK':event.kind==='snip'?'SEAM OPEN':event.gap?'GAP LEAP':'WALL LEAP';
+      const action=event.name?.toUpperCase()??(reel?'REEL BACK':event.kind==='snip'?'SEAM OPEN':event.gap?'GAP LEAP':'WALL LEAP');
       print(c,action,0,-34,47,reel?'#67eafe':gold,'center',418);
       const label=reel?event.cost+' TILES IN 1 STEP':event.saved>0?'SAVE '+event.saved+' STEPS':'TAKE A DETOUR';
       print(c,label,0,10,30,paper,'center',414);
@@ -71,7 +72,7 @@ export function replayDeck(c,ui) {
   print(c,n+' / '+replay.length+' MOVES',42,653,25,paper,'left',234);
   const markers=replay.some(entry=>entry[1]>=4);
   const next=original.run.faults.find(f=>f.move===n+1);
-  const tip=next ? 'NEXT   /   −'+next.cost+(next.kind==='dead'?' STEPS':' YARN') :
+  const tip=next?.kind==='snag'?'SNAG   /   −'+next.steps+' STEP  −'+next.torn+' YARN':next ? 'NEXT   /   −'+next.cost+(next.kind==='dead'?' STEPS':' YARN') :
     markers?'TAB   /   NEXT TOOL':original.result?'VERIFIED FINISH':'RECORDED RUN';
   print(c,tip,42,682,17,next?'#ffb398':'#8ef8cc','left',227);
   if (markers) ui.buttons.push({key:'cycle',x:33,y:670,w:232,h:26});
@@ -84,7 +85,7 @@ export function replayDeck(c,ui) {
     const fill = k===n-1 ? gold : action===12 ? '#67eafe' : action>=4 ? '#f99968' : k<n ? '#a6e2f2' : '#695781';
     ui.buttons.push({key:'seek-'+(k+1),x,y:642,w:67,h:49});
     box(c,x,642,67,49,10,fill, k===n-1?'white':ink,2.5);
-    const text = action===12?'REEL':action>=8?'LEAP':action>=4?'SNIP':['→','↓','←','↑'][action];
+    const text = action>12?routes[action-13][0].toUpperCase():action===12?'REEL':action>=8?'LEAP':action>=4?'SNIP':['→','↓','←','↑'][action];
     print(c,text,x+33,666,action>=4?18:32,k>=n && action<4 ? paper:ink,'center',58);
   }
 }

@@ -1,5 +1,6 @@
 import { drawWalls } from '../maze/stitchedWalls.js';
 import { floatingIsland } from './floatingIsland.js';
+import { showHunt } from './mothFlight.js';
 import { sky, cascade } from './cloudSea.js';
 import { drawCloth } from '../map/surveyedCloth.js';
 import { palette } from './dyedWool.js';
@@ -128,6 +129,7 @@ export function field(c, ui, now) {
   if (ui.preview.length) {
     for (const i of ui.preview) circle(c,...g.point(i),3.8,'#7a57b7','#fff6db',1.4);
   }
+  showHunt(c,ui,t);
   prizes(c,run,g,t);
   sunGate(c,...g.point(run.board.exit),Math.max(.79,Math.min(1.2,s*1.13)),t,run.goal!==run.board.exit);
   rival(c,ui,t);

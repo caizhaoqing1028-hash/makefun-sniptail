@@ -21,8 +21,7 @@ export function box(c, x, y, w, h, r, fill, border, line = 2) {
 export function oval(c, x, y, rx, ry, fill, border, line = 2, angle = 0) {
   c.beginPath();
   c.ellipse(x, y, rx, ry, angle, 0, Math.PI * 2);
-  c.fillStyle = fill;
-  c.fill();
+  if(fill){c.fillStyle=fill;c.fill();}
   if (border) {
     c.strokeStyle = border;
     c.lineWidth = line;

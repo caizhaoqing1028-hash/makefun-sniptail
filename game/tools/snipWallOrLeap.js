@@ -36,7 +36,7 @@ export function compareCuts(run) {
       }
     }
     const trap = c.type === 'leap' && blindEnd(run,landing);
-    c.warning = trap ? 'DEAD END' : b.thorns.has(landing) ? 'THORNS' : '';
+    c.warning = trap ? 'DEAD END' : b.thorns.has(landing) ? 'THORNS' : b.traps.has(landing)?'SNAG':'';
     const walkAfter = c.type==='snip' ? Math.min(run.dist[from]+1,run.dist[landing]) : run.dist[landing];
     c.saved = run.dist[from] - walkAfter - steps - (trap ? mistakeCost(b,landing) : 0);
     c.landing = landing;

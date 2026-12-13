@@ -34,7 +34,7 @@ export function wirePointer(canvas, ui, command, wake) {
     const button = buttonAt(ui,x,y);
     const cell = ui.geo.hit(x,y);
     const play = ui.screen === 'play';
-    ui.toolHover = button && ['snip','leap','reel'].includes(button.key) ? button.key : null;
+    ui.toolHover = button && (button.key.startsWith('yarn')||['snip','leap','reel'].includes(button.key)) ? button.key : null;
     const cut = chosen(ui);
     const target = play && cut?.ready && (cut.saved > 0 || ui.aimed) && cell === cut.target;
     canvas.style.cursor = button || target ? 'pointer' : play && cell >= 0 ? 'crosshair' : 'default';

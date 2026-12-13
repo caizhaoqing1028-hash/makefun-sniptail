@@ -5,7 +5,7 @@ const outlines=['Bow','Lagoon','Switchback','Ridgeline','Twin pools','Crown','Na
 export function cutIsland(b) {
   const {w,h,world,stage,seed}=b;
   const slot=(world+stage*3+Math.floor(stage/8))%8;
-  const shape=b.daily ? seed%8 : b.index===95 ? 5 : world===4 && slot===4 ? 6 :
+  const shape=b.daily ? seed%8 : b.index===179 ? 5 : world===4 && slot===4 ? 6 :
     world===4 && slot===6 ? 4 : slot;
   b.shape=outlines[shape];
   b.mask=new Uint8Array(w*h);

@@ -48,7 +48,7 @@ function checkReel(r) {
   const path=clone.branch.slice().reverse();
   assert(perform(clone,12,r.steps*144));
   assert.equal(left(r)-left(clone),1);
-  assert.equal(clone.thread.length,r.thread.length-offer.cost);
+  assert.equal(clone.thread.length,r.thread.length-offer.cost-(clone.moth.stolen-r.moth.stolen));
   assert.equal(clone.cell,offer.target);
   assert.equal(clone.cord.at(-1),clone.cell);
   assert.equal(clone.stars,r.stars);
@@ -58,7 +58,7 @@ function checkReel(r) {
   for (let j=1;j<path.length;j++) assert(exits(r.board,path[j]).includes(path[j-1]));
   assert(!reelOffer(clone));
   const route=pathTo(clone.board,clone.cell,clone.board.exit);
-  if (route.length<=left(clone)) {
+  if (route.length<=left(clone)&&!route.some(n=>clone.board.traps.has(n))) {
     for (const n of route) step(clone,n);
     assert(verifyTape(clone.board.id,clone.tape,points(clone)));
     results.replays++;
@@ -68,7 +68,7 @@ function checkReel(r) {
   if (r.board.stars.has(r.cell)) results.stars++;
 }
 
-for(let id=0;id<96;id++) {
+for(let id=0;id<180;id++) {
   const r=newRun(id);
   for (const cell of r.board.tour) {
     checkPrices(r);

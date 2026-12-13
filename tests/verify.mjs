@@ -12,7 +12,7 @@ const seen = new Set();
 let lastPar=0, warned=0, cliffs=0, normal=0, islandGaps=0, projections=0;
 const islands=new Set();
 const totals = {solved:0, sprint:0, ice:0, snips:0, leaps:0, dead:0, stars:0, cleanUnderPar:0};
-const ids = Array.from({length:96},(_,i)=>i);
+const ids = Array.from({length:180},(_,i)=>i);
 for(let n=0;n<365;n++) ids.push(new Date(Date.UTC(2026,11,12+n)).toISOString().slice(0,10));
 
 function walk(r, target) {
@@ -63,7 +63,7 @@ for (const id of ids) {
     totals.sprint+=Number(b.sprint);
     for(let dir=0;dir<4;dir++) {
       const moved=arrowPick(id,dir);
-      assert(moved>=0 && moved<96);
+      assert(moved>=0 && moved<180);
       assert.equal(arrowPick(moved,dir^2),id);
     }
     const end=Array.from(b.links.keys()).find(i=>blindEnd(r,i)&&pathTo(b,b.start,i).length<b.limit-2&&!pathTo(b,b.start,i).includes(b.exit));
@@ -72,7 +72,7 @@ for (const id of ids) {
       walk(danger,end);
       const loss=mistakeCost(b,end);
       if (loss===4)cliffs++;else normal++;
-      assert.equal(danger.penalty,loss);
+      assert.equal(danger.penalty,loss+danger.faults.reduce((n,f)=>n+(f.steps||0),0));
       assert(danger.errors>0);
       assert.equal(danger.mistakes.get(end).cost,loss);
       totals.dead++;
@@ -89,7 +89,7 @@ for (const id of ids) {
           assert.equal(probe.penalty-start,mistakeCost(b,q.trap.cell));
           warned++;
         }
-        const offer=q.options.find(o=>o.ready&&o.type===kind&&o.saved>0);
+        const offer=q.options.find(o=>o.ready&&o.type===kind&&o.saved>0&&!o.warning);
         if (offer && glide(q)<0) {
           const at=q.cell, distance=q.dist[at], remaining=left(q);
           assert(perform(q,(kind==='snip'?4:8)+offer.d,q.steps*160));
@@ -119,7 +119,7 @@ for (const id of ids) {
         islandGaps++;
       }
       const clean=sprint.options.filter(o=>o.ready && !o.warning && o.saved>0
-        && !pathTo(b,o.landing,b.exit).some(cell=>b.thorns.has(cell)));
+        && !pathTo(b,o.landing,b.exit).some(cell=>b.thorns.has(cell)||b.traps.has(cell)));
       const offer=clean.find(o=>route.includes(o.landing)) ?? clean[0];
       if (offer && glide(sprint)<0) {
         assert(perform(sprint,(offer.type==='snip'?4:8)+offer.d,sprint.steps*160));

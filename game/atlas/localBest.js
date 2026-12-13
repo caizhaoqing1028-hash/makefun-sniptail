@@ -1,7 +1,7 @@
 import { points, medals } from '../run/timedAndCountedRun.js';
 import { verifyTape } from '../race/personalGhost.js';
 
-const key = id => 'sniptail.islands.v1.' + id;
+const key = id => 'sniptail.sky180.' + id;
 const cache = new Map();
 
 export function best(id) {

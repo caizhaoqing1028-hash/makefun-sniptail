@@ -51,7 +51,8 @@ export function bursts(c, ui, now) {
         else glint(c,0,0,7,'#fff');
       });
     }
-    const msg = { dead:e.amount===4?'CLIFF END  −4':'WRONG TURN  −2', thorn:'OUCH  −' + e.amount + ' YARN', reel:'REEL!',
+    const msg = { tool:e.name?.toUpperCase()+'   −'+e.cost+' YARN',moth:'MOTH   −'+e.amount+' YARN',
+      snag:e.name+'  −'+e.steps+' STEPS  −'+e.torn+' YARN',dead:e.amount===4?'CLIFF END  −4':'WRONG TURN  −2', thorn:'OUCH  −' + e.amount + ' YARN', reel:'REEL!',
       unlock:'GATE OPEN!', locked:'LOCKED  ·  GET STAR '+e.next, order:'GET STAR '+e.next+' FIRST',
       star:'STAR  +1,200', spool:'+'+e.amount+' YARN', snip:'SNIP!', leap:'LEAP!' }[e.kind];
     const reel=e.kind==='reel';

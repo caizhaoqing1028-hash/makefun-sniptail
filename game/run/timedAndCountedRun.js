@@ -6,6 +6,9 @@ import { reveal } from '../map/fillAsYouExplore.js';
 import { chargeMistake } from '../depth/wrongTurnCost.js';
 import { nearTrap } from '../feel/deadEndWarning.js';
 import { settleStep } from '../feel/finishAtTheGate.js';
+import { hatch,chase } from '../depth/threadMoths.js';
+import { setHazards,snag } from '../depth/sidePathHazards.js';
+import { routes,useRoute } from '../tools/yarnRoutes.js';
 import { buildQuilt } from '../maze/placeRewardsAndHazards.js';
 import { across, slideDirection } from '../maze/walkableRoutes.js';
 
@@ -20,6 +23,8 @@ export function newRun(id) {
     elapsed: 0, state: 'playing'
   };
   prepareGoals(run);
+  setHazards(board);
+  hatch(run);
   reveal(run, board.start);
   run.options = compareCuts(run);
   run.trap = nearTrap(run);
@@ -44,14 +49,19 @@ export function medals(run) {
 
 export function perform(run, action, ms) {
   if (run.state !== 'playing') return false;
-  if (!Number.isInteger(action) || action < 0 || action > 12) return false;
+  if (!Number.isInteger(action) || action < 0 || action > 12+routes.length) return false;
   const ice = glide(run);
   if (ice >= 0 && action !== ice) return false;
   const { board: b, cell: from } = run;
   let d = action % 4;
   const tool = action >= 4;
   let cell;
-  if (action === 12) {
+  if (action>12) {
+    cell=useRoute(run,action);
+    if(cell==null)return false;
+    const dx=cell%b.w-from%b.w,dy=Math.floor(cell/b.w)-Math.floor(from/b.w);
+    d=Math.abs(dx)>=Math.abs(dy)?(dx<0?2:0):(dy<0?3:1);
+  } else if (action === 12) {
     cell = pullToFork(run);
     if (cell == null) return false;
     const route = run.reels.get(run.steps);
@@ -77,6 +87,8 @@ export function perform(run, action, ms) {
   freshStitch(run, cell, tool);
   takeStar(run);
   chargeMistake(run);
+  snag(run);
+  chase(run);
   reveal(run, cell);
   run.options = compareCuts(run);
   run.trap = nearTrap(run);

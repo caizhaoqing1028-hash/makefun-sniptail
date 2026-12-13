@@ -17,9 +17,9 @@ export function areaBand(index) {
 }
 
 export function arrowPick(index, d) {
-  const row = Math.floor(index%16/4);
-  const column = Math.floor(index/16)*4 + index%4;
-  const x = (column+[1,0,-1,0][d]+24)%24;
-  const y = (row+[0,1,0,-1][d]+4)%4;
-  return Math.floor(x/4)*16+y*4+x%4;
+  const row = Math.floor(index%30/5);
+  const column = Math.floor(index/30)*5 + index%5;
+  const x = (column+[1,0,-1,0][d]+30)%30;
+  const y = (row+[0,1,0,-1][d]+6)%6;
+  return Math.floor(x/5)*30+y*5+x%5;
 }

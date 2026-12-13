@@ -4,7 +4,7 @@
 [![Rank](https://make.fun/badge/best-maze-game-20261212-1200/caizhaoqing1028-hash/makefun-sniptail/rank.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
 [![Reward](https://make.fun/badge/best-maze-game-20261212-1200/caizhaoqing1028-hash/makefun-sniptail/reward.svg)](https://make.fun/bounty/best-maze-game-20261212-1200)
 
-Pip grows a yarn tail on fresh ground. Spend six strands to cut a permanent shortcut through a wall, or carry them through the gate for 600 points. Find your route through 96 mazes on six floating islands.
+Pip grows a yarn tail on fresh ground. Spend six strands to cut a permanent shortcut through a wall, or carry them through the gate for 600 points. Find your route through 180 mazes on six floating islands.
 
 ![Pip weighs a six-strand shortcut in Cloverbank](screenshots/01-cut-or-keep.jpg)
 
@@ -15,13 +15,16 @@ Run `node serve.mjs` with Node 22.18 or newer and open [the game](http://127.0.0
 | Action | Keyboard | Mouse |
 | --- | --- | --- |
 | Walk | WASD or arrows, tap or hold | Click a nearby tile or steer down a lane |
-| Aim | Tab cycles cuts | Click Aim or hover over a tool |
+| Aim | Tab cycles cuts | Hover over a tool |
 | Snip one seam | Space | Click Snip or its marked landing |
 | Leap two tiles | E | Click Leap or its marked landing |
 | Reel back to a fork | F | Hover over Reel for the path, click to pull |
-| Compare two routes | C | Click the growing map in the header |
+| Compare two routes | C | Hover over a route tool to see its target |
+| Survey map | N | Click the map in the header |
+| Tool guide | T | Click Tools |
+| Spend yarn | 1–9, 0, minus, equals | Click a tool to use its previewed target |
 | Pause, retry, sound, help | P, R, M, H | Use the header or pause menu |
-| View the island from the side or above | Q | Click the view control along the bottom |
+| View the island from the side or above | Q | Keyboard shortcut |
 | Visit the six islands | L, arrows, Enter | Click the maze name, then an island |
 | Pick any maze | G, arrows, Enter | Click All mazes and pick a number |
 | Change the atlas mode | Tab inside the atlas | Click Classic or Star Stitch |
@@ -37,7 +40,7 @@ The gate is always in the upper right. The clock starts on your first move. A fr
 
 The score includes 120 per remaining step, 100 per kept strand, 1,200 per star and 10 per distinct tile, including the start. A 2,000-point time bonus decays by one every 50 ms. Earn one medal for finishing, one for a clean run and one for using fewer steps than the shortest unassisted walk. Best scores, move tapes, medals and star counts stay in this browser. The ghost follows the highest-scoring finish. Its split compares your clock with its first arrival at the same tile.
 
-Each island contains 16 mazes. The shortest Classic walk rises from 21 to 95 steps, with a tighter sprint budget every fourth course. The daily seed changes at midnight UTC. The atlas lets you try any course immediately. Hover over a number or use arrow keys to preview the actual board, size, walking par and allowance.
+Each island contains 30 mazes. The shortest Classic walk rises from 21 to 95 steps, with a tighter sprint budget on six courses per island. The daily seed changes at midnight UTC. The atlas lets you try any course immediately. Hover over a number or use arrow keys to preview the actual board, size, walking par and allowance.
 
 Run score shows the points carried while exploring. Remaining steps, the starting tile and the time bonus are counted at the gate. The finish map can race both paths one move at a time, using the original maze before any cuts. A failed run can be replayed from just before its last mistake. Practice runs never overwrite scores. The islands keep their own records so tapes from the earlier rectangular mazes stay separate.
 
@@ -45,13 +48,17 @@ The marker on the last empty dead end shows how many steps it cost. A red warnin
 
 The blue knot appears once you have enough yarn to return at least two tiles to the last fork. Reel pulls you back along that branch in a single move, spending one strand per tile. Keep the star or spool you picked up on the way. Reeling preserves mistakes. Cutting, leaping or walking into a new junction resets the knot.
 
+## Thread hunters
+
+The moth telegraphs its next two positions on the map. A repeated position is a wait. A bite eats yarn and the moth then rests for four moves. Each island has two hunter profiles and three types of one-use side-path hazard. Hover over a triangle to identify it. Use Patch to land safely. Each tool counter shows the uses affordable with the current yarn and target.
+
 ## Star Stitch
 
-In the atlas, press Tab to switch all 96 boards to their Star Stitch challenges. Take stars 1, 2 and 3 in order, then head for the open gate. Each step limit equals the length of a verified walking tour. Thorns on that tour move off it, and tools can free up steps. Ghosts, medals and best scores are saved separately from Classic. Daily play uses Classic rules with a sprint budget.
+In the atlas, press Tab to switch all 180 boards to their Star Stitch challenges. Take stars 1, 2 and 3 in order, then head for the open gate. Each step limit equals the length of a verified walking tour. Thorns on that tour move off it, and tools can free up steps. Ghosts, medals and best scores are saved separately from Classic. Daily play uses Classic rules with a sprint budget.
 
 ## Reproduce the checks
 
-Run `node tests/verify.mjs` for connectivity, three-star walks, medals, failure and replay. Run `node tests/routeChoices.mjs` for bypass and reel accounting, then `node tests/starStitch.mjs` for the ordered star courses and clean under-par solutions. For the hand-in, set `MAKEFUN_OUTPUT_DIR` to an empty directory outside the game and run `node main.ts`. The entry copies the static game and four browser captures and calls the unchanged kit library to build the dossier.
+Run `node tests/threadTools.mjs` to check all twelve tools, moth predictions and hazard triggers. Run `node tests/verify.mjs` for connectivity, three-star walks, medals, failure and replay. Run `node tests/routeChoices.mjs` for bypass and reel accounting, then `node tests/starStitch.mjs` for the ordered star courses and clean under-par solutions. For the hand-in, set `MAKEFUN_OUTPUT_DIR` to an empty directory outside the game and run `node main.ts`. The entry copies the static game and four browser captures and calls the unchanged kit library to build the dossier.
 
 The cloud sea was rendered from the original Blender scene in [art/render.py](art/render.py). The game already includes the render. The mesh generator builds each island from its playable cells, with eight coastlines and two camera elevations. All four screenshots are direct browser captures.
 
